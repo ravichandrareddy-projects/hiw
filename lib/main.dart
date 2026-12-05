@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // 🔑 SystemNavigator
@@ -48,6 +49,7 @@ import 'events/event_manager.dart';
 import 'core/theme_manager.dart';
 import 'themes/hiw_theme.dart'; // 🆕
 import 'core/food_nutrition_database.dart'; // 🆕 2.6k Food Nutrition Database
+import 'services/aurora_shader_service.dart'; // 🌌 DayTrace Aurora Preload
 
 final themeManager = ThemeManager(); // Singleton
 
@@ -101,7 +103,12 @@ class _BootScreenState extends State<_BootScreen> {
     } catch (_) {}
     try {
       await FoodNutritionDatabase()
-          .init(); // 🥗 Load 2,621 food items with portions & micronutrients
+          .init(); // 🥗 Load curated primary DB instantly
+      // 🌍 Background-load full 655k+ multi-country index off UI thread
+      unawaited(FoodNutritionDatabase().loadAllCategories());
+    } catch (_) {}
+    try {
+      await AuroraShaderService.preload(); // 🌌 DayTrace continuous fluid rainbow fog
     } catch (_) {}
     try {
       await ensureSupabaseAuth(); // ☁️ No-op unless dart-defines supplied

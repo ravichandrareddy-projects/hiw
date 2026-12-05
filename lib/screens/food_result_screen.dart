@@ -301,7 +301,7 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                     ),
                     SizedBox(height: 16.h),
 
-                    // 1. COUNT SELECTION (e.g. 1, 2, 3... dosas or pieces)
+                    // 1. QUANTITY / COUNT SELECTION (+ and - Stepper for n numbers)
                     Text(
                       _servingSpec.countLabel,
                       style: TextStyle(
@@ -311,39 +311,151 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                       ),
                     ),
                     SizedBox(height: 8.h),
-                    Wrap(
-                      spacing: 8.w,
-                      runSpacing: 8.h,
-                      children: _servingSpec.countOptions.map((c) {
-                        final isSel = count == c;
-                        final label = '$c ${_servingSpec.unitName}${c > 1 && !_servingSpec.unitName.endsWith('s') ? 's' : ''}';
-                        return ChoiceChip(
-                          label: Text(label),
-                          selected: isSel,
-                          onSelected: (val) {
-                            if (val) {
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 14.w, vertical: 10.h),
+                      decoration: BoxDecoration(
+                        color: t.cardBackground,
+                        borderRadius: BorderRadius.circular(16.r),
+                        border: Border.all(color: t.cardStroke),
+                      ),
+                      child: Row(
+                        children: [
+                          // Minus button
+                          GestureDetector(
+                            onTap: count > 1
+                                ? () {
+                                    setSheet(() {
+                                      count--;
+                                      final base = size?.defaultWeightG ??
+                                          _servingSpec.baseWeightG;
+                                      w = (base * count)
+                                          .toDouble()
+                                          .clamp(10.0, 5000.0);
+                                    });
+                                  }
+                                : null,
+                            child: Container(
+                              width: 42.w,
+                              height: 42.w,
+                              decoration: BoxDecoration(
+                                color: count > 1
+                                    ? t.accentColor.withValues(alpha: 0.15)
+                                    : t.mutedColor.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(
+                                  color: count > 1
+                                      ? t.accentColor.withValues(alpha: 0.35)
+                                      : t.cardStroke,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.remove_rounded,
+                                color: count > 1
+                                    ? t.accentColor
+                                    : t.mutedColor.withValues(alpha: 0.4),
+                                size: 22.sp,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  '$count',
+                                  style: TextStyle(
+                                    color: t.inkColor,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 22.sp,
+                                  ),
+                                ),
+                                Text(
+                                  '${_servingSpec.unitName}${count > 1 && !_servingSpec.unitName.endsWith('s') ? 's' : ''}',
+                                  style: TextStyle(
+                                    color: t.mutedColor,
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Plus button (n numbers, no 6 max limit!)
+                          GestureDetector(
+                            onTap: () {
                               setSheet(() {
-                                count = c;
-                                final base = size?.defaultWeightG ?? _servingSpec.baseWeightG;
-                                w = (base * count).toDouble().clamp(30.0, 1000.0);
+                                count++; // n numbers, completely unbounded!
+                                final base = size?.defaultWeightG ??
+                                    _servingSpec.baseWeightG;
+                                w = (base * count)
+                                    .toDouble()
+                                    .clamp(10.0, 5000.0);
                               });
-                            }
-                          },
-                          selectedColor: t.accentColor.withValues(alpha: 0.2),
-                          backgroundColor: t.cardBackground,
-                          labelStyle: TextStyle(
-                            color: isSel ? t.accentColor : t.inkColor,
-                            fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                            fontSize: 13.sp,
+                            },
+                            child: Container(
+                              width: 42.w,
+                              height: 42.w,
+                              decoration: BoxDecoration(
+                                color: t.accentColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(
+                                  color: t.accentColor.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.add_rounded,
+                                color: t.accentColor,
+                                size: 22.sp,
+                              ),
+                            ),
                           ),
-                          side: BorderSide(
-                            color: isSel ? t.accentColor : t.cardStroke,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                        );
-                      }).toList(),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    // Quick count chips
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        children: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((c) {
+                          final isSel = count == c;
+                          return Padding(
+                            padding: EdgeInsets.only(right: 6.w),
+                            child: ChoiceChip(
+                              label: Text('$c'),
+                              selected: isSel,
+                              onSelected: (val) {
+                                if (val) {
+                                  setSheet(() {
+                                    count = c;
+                                    final base = size?.defaultWeightG ??
+                                        _servingSpec.baseWeightG;
+                                    w = (base * count)
+                                        .toDouble()
+                                        .clamp(10.0, 5000.0);
+                                  });
+                                }
+                              },
+                              selectedColor:
+                                  t.accentColor.withValues(alpha: 0.2),
+                              backgroundColor: t.cardBackground,
+                              labelStyle: TextStyle(
+                                color: isSel ? t.accentColor : t.inkColor,
+                                fontWeight:
+                                    isSel ? FontWeight.bold : FontWeight.w500,
+                                fontSize: 12.sp,
+                              ),
+                              side: BorderSide(
+                                color: isSel ? t.accentColor : t.cardStroke,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10.r),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
                     SizedBox(height: 16.h),
 
@@ -370,7 +482,9 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                               if (val) {
                                 setSheet(() {
                                   size = s;
-                                  w = (s.defaultWeightG * count).toDouble().clamp(30.0, 1000.0);
+                                  w = (s.defaultWeightG * count)
+                                      .toDouble()
+                                      .clamp(10.0, 5000.0);
                                 });
                               }
                             },
@@ -378,7 +492,8 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                             backgroundColor: t.cardBackground,
                             labelStyle: TextStyle(
                               color: isSel ? t.accentColor : t.inkColor,
-                              fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                              fontWeight:
+                                  isSel ? FontWeight.bold : FontWeight.w500,
                               fontSize: 13.sp,
                             ),
                             side: BorderSide(
@@ -393,41 +508,170 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                       SizedBox(height: 16.h),
                     ],
 
-                    // 3. FINE-TUNE WEIGHT SLIDER
-                    Row(
-                      children: [
-                        Text(
-                          'Fine-Tune Weight',
-                          style: TextStyle(
-                            color: t.inkColor,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14.sp,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${w.round()} g',
-                          style: TextStyle(
-                            color: t.mutedColor,
-                            fontSize: 13.sp,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        activeTrackColor: t.accentColor,
-                        thumbColor: t.accentColor,
-                      ),
-                      child: Slider(
-                        min: 30,
-                        max: 800,
-                        divisions: 77,
-                        value: w.clamp(30.0, 800.0),
-                        onChanged: (v) => setSheet(() => w = v),
+                    // 3. WEIGHT SELECTION & ADJUSTMENT (No slider, direct weight control)
+                    Text(
+                      'Weight',
+                      style: TextStyle(
+                        color: t.inkColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.sp,
                       ),
                     ),
-                    SizedBox(height: 10.h),
+                    SizedBox(height: 8.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 14.w, vertical: 10.h),
+                      decoration: BoxDecoration(
+                        color: t.cardBackground,
+                        borderRadius: BorderRadius.circular(16.r),
+                        border: Border.all(color: t.cardStroke),
+                      ),
+                      child: Row(
+                        children: [
+                          // -50g step
+                          GestureDetector(
+                            onTap: w > 55
+                                ? () => setSheet(() => w =
+                                    (w - 50).clamp(10.0, 5000.0))
+                                : null,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w, vertical: 8.h),
+                              decoration: BoxDecoration(
+                                color: w > 55
+                                    ? t.mutedColor.withValues(alpha: 0.12)
+                                    : t.mutedColor.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                    color: t.cardStroke.withValues(alpha: 0.5)),
+                              ),
+                              child: Text('-50g',
+                                  style: TextStyle(
+                                      color: w > 55
+                                          ? t.inkColor
+                                          : t.mutedColor.withValues(alpha: 0.4),
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.sp)),
+                            ),
+                          ),
+                          SizedBox(width: 6.w),
+                          // -10g step
+                          GestureDetector(
+                            onTap: w > 15
+                                ? () => setSheet(() => w =
+                                    (w - 10).clamp(10.0, 5000.0))
+                                : null,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w, vertical: 8.h),
+                              decoration: BoxDecoration(
+                                color: w > 15
+                                    ? t.mutedColor.withValues(alpha: 0.12)
+                                    : t.mutedColor.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                    color: t.cardStroke.withValues(alpha: 0.5)),
+                              ),
+                              child: Text('-10g',
+                                  style: TextStyle(
+                                      color: w > 15
+                                          ? t.inkColor
+                                          : t.mutedColor.withValues(alpha: 0.4),
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.sp)),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                '${w.round()} g',
+                                style: TextStyle(
+                                  color: t.accentColor,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 20.sp,
+                                ),
+                              ),
+                            ),
+                          ),
+                          // +10g step
+                          GestureDetector(
+                            onTap: () => setSheet(() => w =
+                                (w + 10).clamp(10.0, 5000.0)),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w, vertical: 8.h),
+                              decoration: BoxDecoration(
+                                color: t.mutedColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                    color: t.cardStroke.withValues(alpha: 0.5)),
+                              ),
+                              child: Text('+10g',
+                                  style: TextStyle(
+                                      color: t.inkColor,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.sp)),
+                            ),
+                          ),
+                          SizedBox(width: 6.w),
+                          // +50g step
+                          GestureDetector(
+                            onTap: () => setSheet(() => w =
+                                (w + 50).clamp(10.0, 5000.0)),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w, vertical: 8.h),
+                              decoration: BoxDecoration(
+                                color: t.accentColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                    color:
+                                        t.accentColor.withValues(alpha: 0.35)),
+                              ),
+                              child: Text('+50g',
+                                  style: TextStyle(
+                                      color: t.accentColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12.sp)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    // Common weight presets
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        children: [50, 100, 150, 200, 250, 300, 400, 500].map((preset) {
+                          final isSel = w.round() == preset;
+                          return Padding(
+                            padding: EdgeInsets.only(right: 6.w),
+                            child: ActionChip(
+                              label: Text('${preset}g'),
+                              onPressed: () => setSheet(() => w = preset.toDouble()),
+                              backgroundColor: isSel
+                                  ? t.accentColor.withValues(alpha: 0.2)
+                                  : t.cardBackground,
+                              labelStyle: TextStyle(
+                                color: isSel ? t.accentColor : t.inkColor,
+                                fontWeight:
+                                    isSel ? FontWeight.bold : FontWeight.w500,
+                                fontSize: 11.5.sp,
+                              ),
+                              side: BorderSide(
+                                color: isSel ? t.accentColor : t.cardStroke,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10.r),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    SizedBox(height: 16.h),
 
                     // DONE BUTTON
                     SizedBox(
@@ -480,10 +724,68 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
     );
   }
 
+  Widget _buildAddonTile(
+    CatalogAddonOption a,
+    Set<String> selected,
+    HiwTheme t,
+    void Function(void Function()) setSheet,
+  ) {
+    final on = selected.contains(a.id);
+    return GestureDetector(
+      onTap: () =>
+          setSheet(() => on ? selected.remove(a.id) : selected.add(a.id)),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 8.h),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: on
+              ? t.accentColor.withValues(alpha: 0.14)
+              : t.cardBackground,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(
+            color: on ? t.accentColor : t.cardStroke,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              on
+                  ? Icons.check_circle_rounded
+                  : Icons.add_circle_outline_rounded,
+              color: on ? t.accentColor : t.mutedColor,
+              size: 22.sp,
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    a.label,
+                    style: TextStyle(
+                        color: t.inkColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.sp),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    '+${a.calories} kcal  •  P: ${a.protein}g  •  F: ${a.fats}g',
+                    style: TextStyle(
+                        color: t.mutedColor, fontSize: 11.5.sp),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAddonsSheet() async {
     final t = HiwTheme.of(context);
     final selected = Set<String>.from(_addons);
-    final addonsList = _servingSpec.contextualAddons.isNotEmpty
+    final rawList = _servingSpec.contextualAddons.isNotEmpty
         ? _servingSpec.contextualAddons
         : kAddonChoices.map((a) => CatalogAddonOption(
               id: a['id']!,
@@ -493,26 +795,74 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
               carbs: kAddonFallback[a['id']]?[2] ?? 3.0,
               fats: kAddonFallback[a['id']]?[3] ?? 2.0,
               fiber: kAddonFallback[a['id']]?[4] ?? 0.5,
+              category: 'Sides & Extras',
             )).toList();
+
+    // Build comprehensive pool for search across all available addons
+    final Set<String> presentIds = rawList.map((a) => a.id).toSet();
+    final List<CatalogAddonOption> allAvailableAddons = List.from(rawList);
+    addonNutritionRules.forEach((key, rule) {
+      if (!presentIds.contains(key)) {
+        final prettyName = key
+            .split('_')
+            .map((w) =>
+                w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1)}' : '')
+            .join(' ');
+        allAvailableAddons.add(CatalogAddonOption(
+          id: key,
+          label: prettyName,
+          calories: rule.calories,
+          protein: rule.protein,
+          carbs: rule.carbs,
+          fats: rule.fats,
+          fiber: rule.fiber,
+          category: 'All Extras & Sides',
+        ));
+      }
+    });
+
+    final searchCtrl = TextEditingController();
+    String searchQuery = '';
 
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => ClipRRect(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: t.blurSigma, sigmaY: t.blurSigma),
-            child: Container(
-              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
-              decoration: BoxDecoration(
-                color: t.cardBackground,
-                borderRadius:
-                    BorderRadius.vertical(top: Radius.circular(24.r)),
-                border: Border.all(color: t.cardStroke),
-              ),
-              child: SingleChildScrollView(
+        builder: (ctx, setSheet) {
+          // Filter items based on user search query
+          final bool isSearching = searchQuery.isNotEmpty;
+          final List<CatalogAddonOption> searchMatches = isSearching
+              ? allAvailableAddons
+                  .where((a) =>
+                      a.label.toLowerCase().contains(searchQuery) ||
+                      a.category.toLowerCase().contains(searchQuery))
+                  .toList()
+              : [];
+
+          final Map<String, List<CatalogAddonOption>> grouped = {};
+          if (!isSearching) {
+            for (final addon in rawList) {
+              grouped.putIfAbsent(addon.category, () => []).add(addon);
+            }
+          }
+
+          return ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+            child: BackdropFilter(
+              filter:
+                  ImageFilter.blur(sigmaX: t.blurSigma, sigmaY: t.blurSigma),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.85,
+                ),
+                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
+                decoration: BoxDecoration(
+                  color: t.cardBackground,
+                  borderRadius:
+                      BorderRadius.vertical(top: Radius.circular(24.r)),
+                  border: Border.all(color: t.cardStroke),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,80 +878,172 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                       ),
                     ),
                     SizedBox(height: 14.h),
-                    Text(
-                      'Add-ons & Sides',
-                      style: TextStyle(
-                        color: t.inkColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17.sp,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Add-ons & Sides',
+                          style: TextStyle(
+                            color: t.inkColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 17.sp,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (selected.isNotEmpty)
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 10.w, vertical: 4.h),
+                            decoration: BoxDecoration(
+                              color: t.accentColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10.r),
+                              border: Border.all(
+                                  color: t.accentColor.withValues(alpha: 0.3)),
+                            ),
+                            child: Text(
+                              '${selected.length} selected',
+                              style: TextStyle(
+                                color: t.accentColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11.5.sp,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Contextual options for ${_live.displayName}',
+                      'Search or select accompaniments for ${_live.displayName}',
                       style: TextStyle(
                         color: t.mutedColor,
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                       ),
                     ),
-                    SizedBox(height: 14.h),
-                    ...addonsList.map((a) {
-                      final on = selected.contains(a.id);
-                      return GestureDetector(
-                        onTap: () => setSheet(() => on
-                            ? selected.remove(a.id)
-                            : selected.add(a.id)),
-                        child: Container(
-                          margin: EdgeInsets.only(bottom: 8.h),
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 14.w, vertical: 12.h),
-                          decoration: BoxDecoration(
-                            color: on
-                                ? t.accentColor.withValues(alpha: 0.14)
-                                : t.cardBackground,
-                            borderRadius: BorderRadius.circular(14.r),
-                            border: Border.all(
-                              color: on
-                                  ? t.accentColor
-                                  : t.cardStroke,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                on
-                                    ? Icons.check_circle_rounded
-                                    : Icons.add_circle_outline_rounded,
-                                color: on ? t.accentColor : t.mutedColor,
-                                size: 22.sp,
-                              ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      a.label,
-                                      style: TextStyle(
-                                          color: t.inkColor,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14.sp),
-                                    ),
-                                    SizedBox(height: 2.h),
-                                    Text(
-                                      '+${a.calories} kcal  •  P: ${a.protein}g  •  F: ${a.fats}g',
-                                      style: TextStyle(
-                                          color: t.mutedColor,
-                                          fontSize: 11.5.sp),
-                                    ),
-                                  ],
+                    SizedBox(height: 12.h),
+
+                    // 🔍 SEARCH INPUT IN SMART ADD-ONS
+                    Container(
+                      decoration: BoxDecoration(
+                        color: t.cardBackground,
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(color: t.cardStroke),
+                      ),
+                      child: TextField(
+                        controller: searchCtrl,
+                        onChanged: (val) => setSheet(
+                            () => searchQuery = val.trim().toLowerCase()),
+                        style:
+                            TextStyle(color: t.inkColor, fontSize: 13.5.sp),
+                        decoration: InputDecoration(
+                          hintText:
+                              'Search add-ons (ghee, chutney, raita, achar...)',
+                          hintStyle: TextStyle(
+                              color: t.mutedColor, fontSize: 13.sp),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              color: t.mutedColor, size: 20.sp),
+                          suffixIcon: searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: Icon(Icons.close_rounded,
+                                      color: t.mutedColor, size: 18.sp),
+                                  onPressed: () {
+                                    searchCtrl.clear();
+                                    setSheet(() => searchQuery = '');
+                                  },
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10.w, vertical: 12.h),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 10.h),
+
+                    // Scrollable list of addons
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (isSearching) ...[
+                              Padding(
+                                padding:
+                                    EdgeInsets.only(top: 4.h, bottom: 8.h),
+                                child: Text(
+                                  'Search Results (${searchMatches.length})',
+                                  style: TextStyle(
+                                    color: t.mutedColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12.sp,
+                                  ),
                                 ),
                               ),
+                              if (searchMatches.isEmpty)
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                      vertical: 24.h),
+                                  child: Center(
+                                    child: Text(
+                                      'No add-ons matching "$searchQuery"',
+                                      style: TextStyle(
+                                        color: t.mutedColor,
+                                        fontSize: 13.sp,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                ...searchMatches.map((a) =>
+                                    _buildAddonTile(a, selected, t, setSheet)),
+                            ] else ...[
+                              ...grouped.entries.expand((entry) {
+                                final categoryName = entry.key;
+                                final items = entry.value;
+                                return [
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                        top: 8.h, bottom: 8.h),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 4.w,
+                                          height: 14.h,
+                                          decoration: BoxDecoration(
+                                            color: t.accentColor,
+                                            borderRadius:
+                                                BorderRadius.circular(2.r),
+                                          ),
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Text(
+                                          categoryName,
+                                          style: TextStyle(
+                                            color: t.inkColor,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13.5.sp,
+                                            letterSpacing: 0.2,
+                                          ),
+                                        ),
+                                        SizedBox(width: 6.w),
+                                        Text(
+                                          '(${items.length})',
+                                          style: TextStyle(
+                                            color: t.mutedColor,
+                                            fontSize: 11.5.sp,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  ...items.map((a) => _buildAddonTile(
+                                      a, selected, t, setSheet)),
+                                ];
+                              }),
                             ],
-                          ),
+                          ],
                         ),
-                      );
-                    }),
+                      ),
+                    ),
                     SizedBox(height: 12.h),
                     SizedBox(
                       width: double.infinity,
@@ -614,16 +1056,20 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                           padding: EdgeInsets.symmetric(vertical: 14.h),
                         ),
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Save Add-ons',
-                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: Text(
+                          selected.isEmpty
+                              ? 'Done'
+                              : 'Apply (${selected.length} Add-on${selected.length > 1 ? 's' : ''})',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     setState(() {
@@ -1054,38 +1500,226 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
                   ),
                 ),
                 SizedBox(height: 10.h),
-                // ── ADD-ONS ROW ──
-                HiwCard(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 14.w, vertical: 6.h),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Container(
-                      padding: EdgeInsets.all(8.r),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border:
-                            Border.all(color: t.cardStroke),
+                // ── SMART ADD-ONS CARD WITH 1-TAP QUICK CHIPS ──
+                Builder(
+                  builder: (ctx) {
+                    final rawList = _servingSpec.contextualAddons.isNotEmpty
+                        ? _servingSpec.contextualAddons
+                        : kAddonChoices.map((a) => CatalogAddonOption(
+                              id: a['id']!,
+                              label: a['label']!,
+                              calories: kAddonFallback[a['id']]?[0].round() ?? 40,
+                              protein: kAddonFallback[a['id']]?[1] ?? 1.0,
+                              carbs: kAddonFallback[a['id']]?[2] ?? 3.0,
+                              fats: kAddonFallback[a['id']]?[3] ?? 2.0,
+                              fiber: kAddonFallback[a['id']]?[4] ?? 0.5,
+                              category: 'Sides & Extras',
+                            )).toList();
+
+                    int totalAddonCal = 0;
+                    for (final id in _addons) {
+                      final spec = rawList.where((a) => a.id == id).firstOrNull;
+                      if (spec != null) {
+                        totalAddonCal += spec.calories;
+                      } else {
+                        final rule = addonNutritionRules[id];
+                        if (rule != null) totalAddonCal += rule.calories;
+                      }
+                    }
+
+                    return HiwCard(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 14.w, vertical: 10.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Container(
+                              padding: EdgeInsets.all(8.r),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: _addons.isNotEmpty
+                                    ? t.accentColor.withValues(alpha: 0.15)
+                                    : null,
+                                border: Border.all(
+                                  color: _addons.isNotEmpty
+                                      ? t.accentColor
+                                      : t.cardStroke,
+                                ),
+                              ),
+                              child: Icon(
+                                _addons.isNotEmpty
+                                    ? Icons.check_circle_rounded
+                                    : Icons.add_rounded,
+                                color: _addons.isNotEmpty
+                                    ? t.accentColor
+                                    : t.inkColor,
+                                size: 18.sp,
+                              ),
+                            ),
+                            title: Row(
+                              children: [
+                                Text('Smart Add-ons & Sides',
+                                    style: TextStyle(
+                                        color: t.inkColor,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14.sp)),
+                                if (_addons.isNotEmpty) ...[
+                                  SizedBox(width: 6.w),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 7.w, vertical: 2.h),
+                                    decoration: BoxDecoration(
+                                      color: t.accentColor,
+                                      borderRadius: BorderRadius.circular(10.r),
+                                    ),
+                                    child: Text(
+                                      '+$totalAddonCal kcal',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            subtitle: Text(
+                              _addons.isNotEmpty
+                                  ? '${_addons.length} selected: $_addonsSubtitle'
+                                  : 'Chutneys, Pickles, Extra Ghee & Oil',
+                              style: TextStyle(
+                                  color: _addons.isNotEmpty
+                                      ? t.inkColor.withValues(alpha: 0.85)
+                                      : t.mutedColor,
+                                  fontSize: 12.5.sp),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 8.w, vertical: 4.h),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: _openAddonsSheet,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'All (${rawList.length})',
+                                    style: TextStyle(
+                                      color: t.accentColor,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5.sp,
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right_rounded,
+                                      color: t.accentColor, size: 16.sp),
+                                ],
+                              ),
+                            ),
+                            onTap: _openAddonsSheet,
+                          ),
+                          SizedBox(height: 6.h),
+                          // ── HORIZONTAL SCROLL QUICK CHIPS ──
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            child: Row(
+                              children: rawList.map((a) {
+                                final isSelected = _addons.contains(a.id);
+                                return Padding(
+                                  padding: EdgeInsets.only(right: 8.w),
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        if (isSelected) {
+                                          _addons.remove(a.id);
+                                        } else {
+                                          _addons.add(a.id);
+                                        }
+                                        _live = _recalc();
+                                      });
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 11.w, vertical: 6.5.h),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? t.accentColor
+                                            : t.cardBackground,
+                                        borderRadius:
+                                            BorderRadius.circular(12.r),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? t.accentColor
+                                              : t.cardStroke,
+                                          width: isSelected ? 1.5 : 1.0,
+                                        ),
+                                        boxShadow: isSelected
+                                            ? [
+                                                BoxShadow(
+                                                  color: t.accentColor
+                                                      .withValues(alpha: 0.35),
+                                                  blurRadius: 6.r,
+                                                  offset: Offset(0, 2.h),
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            isSelected
+                                                ? Icons.check_rounded
+                                                : Icons.add_rounded,
+                                            size: 14.sp,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : t.accentColor,
+                                          ),
+                                          SizedBox(width: 4.w),
+                                          Text(
+                                            a.label.split(' (').first,
+                                            style: TextStyle(
+                                              color: isSelected
+                                                  ? Colors.white
+                                                  : t.inkColor,
+                                              fontSize: 12.sp,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.bold
+                                                  : FontWeight.w600,
+                                            ),
+                                          ),
+                                          SizedBox(width: 5.w),
+                                          Text(
+                                            '+${a.calories}',
+                                            style: TextStyle(
+                                              color: isSelected
+                                                  ? Colors.white.withValues(alpha: 0.9)
+                                                  : t.mutedColor,
+                                              fontSize: 10.5.sp,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Icon(Icons.add_rounded,
-                          color: t.inkColor, size: 18.sp),
-                    ),
-                    title: Text('Add-ons & Sides',
-                        style: TextStyle(
-                            color: t.inkColor,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14.sp)),
-                    subtitle: Text(
-                      _addonsSubtitle,
-                      style: TextStyle(
-                          color: t.mutedColor, fontSize: 13.sp),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: t.mutedColor),
-                    onTap: _openAddonsSheet,
-                  ),
+                    );
+                  },
                 ),
               ],
               SizedBox(height: 18.h),

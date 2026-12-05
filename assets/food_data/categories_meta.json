@@ -3,99 +3,99 @@
     "id": "india",
     "name": "Indian Cuisine",
     "country": "India",
-    "flag": "\ud83c\uddee\ud83c\uddf3",
-    "count": 31638,
+    "flag": "🇮🇳",
+    "count": 31267,
     "description": "IFCT ICMR-NIN, INDB, regional recipes, sweets & dishes",
-    "asset": "assets/food_data/india.json"
+    "asset": "assets/food_data/india.tsv.gz"
   },
   {
     "id": "usa",
     "name": "American / USA",
     "country": "United States",
-    "flag": "\ud83c\uddfa\ud83c\uddf8",
-    "count": 31957,
-    "description": "United States national composition & market database",
-    "asset": "assets/food_data/usa.json"
-  },
-  {
-    "id": "italy",
-    "name": "Italian & Mediterranean",
-    "country": "Italy",
-    "flag": "\ud83c\uddee\ud83c\uddf9",
-    "count": 23714,
-    "description": "Italy national composition & market database",
-    "asset": "assets/food_data/italy.json"
-  },
-  {
-    "id": "japan",
-    "name": "Japanese & Asian",
-    "country": "Japan",
-    "flag": "\ud83c\uddef\ud83c\uddf5",
-    "count": 22330,
-    "description": "Japan national composition & market database",
-    "asset": "assets/food_data/japan.json"
+    "flag": "🇺🇸",
+    "count": 361687,
+    "description": "USDA FoodData Central 2026 & USA market database",
+    "asset": "assets/food_data/usa.tsv.gz"
   },
   {
     "id": "uk",
     "name": "British / UK",
     "country": "United Kingdom",
-    "flag": "\ud83c\uddec\ud83c\udde7",
-    "count": 27325,
+    "flag": "🇬🇧",
+    "count": 32728,
     "description": "United Kingdom national composition & market database",
-    "asset": "assets/food_data/uk.json"
-  },
-  {
-    "id": "germany",
-    "name": "German Cuisine",
-    "country": "Germany",
-    "flag": "\ud83c\udde9\ud83c\uddea",
-    "count": 31665,
-    "description": "Germany national composition & market database",
-    "asset": "assets/food_data/germany.json"
-  },
-  {
-    "id": "france",
-    "name": "French Cuisine",
-    "country": "France",
-    "flag": "\ud83c\uddeb\ud83c\uddf7",
-    "count": 27251,
-    "description": "France national composition & market database",
-    "asset": "assets/food_data/france.json"
-  },
-  {
-    "id": "spain",
-    "name": "Spanish Cuisine",
-    "country": "Spain",
-    "flag": "\ud83c\uddea\ud83c\uddf8",
-    "count": 23003,
-    "description": "Spain national composition & market database",
-    "asset": "assets/food_data/spain.json"
+    "asset": "assets/food_data/uk.tsv.gz"
   },
   {
     "id": "canada",
     "name": "Canadian Cuisine",
     "country": "Canada",
-    "flag": "\ud83c\udde8\ud83c\udde6",
-    "count": 29915,
+    "flag": "🇨🇦",
+    "count": 34073,
     "description": "Canada national composition & market database",
-    "asset": "assets/food_data/canada.json"
+    "asset": "assets/food_data/canada.tsv.gz"
+  },
+  {
+    "id": "germany",
+    "name": "German Cuisine",
+    "country": "Germany",
+    "flag": "🇩🇪",
+    "count": 37579,
+    "description": "Germany national composition & market database",
+    "asset": "assets/food_data/germany.tsv.gz"
+  },
+  {
+    "id": "france",
+    "name": "French Cuisine",
+    "country": "France",
+    "flag": "🇫🇷",
+    "count": 33323,
+    "description": "France national composition & market database",
+    "asset": "assets/food_data/france.tsv.gz"
+  },
+  {
+    "id": "italy",
+    "name": "Italian & Mediterranean",
+    "country": "Italy",
+    "flag": "🇮🇹",
+    "count": 28455,
+    "description": "Italy national composition & market database",
+    "asset": "assets/food_data/italy.tsv.gz"
+  },
+  {
+    "id": "spain",
+    "name": "Spanish Cuisine",
+    "country": "Spain",
+    "flag": "🇪🇸",
+    "count": 28030,
+    "description": "Spain national composition & market database",
+    "asset": "assets/food_data/spain.tsv.gz"
   },
   {
     "id": "australia",
     "name": "Australian Cuisine",
     "country": "Australia",
-    "flag": "\ud83c\udde6\ud83c\uddfa",
-    "count": 22311,
+    "flag": "🇦🇺",
+    "count": 22945,
     "description": "Australia national composition & market database",
-    "asset": "assets/food_data/australia.json"
+    "asset": "assets/food_data/australia.tsv.gz"
   },
   {
     "id": "netherlands",
     "name": "Dutch & European",
     "country": "Netherlands",
-    "flag": "\ud83c\uddf3\ud83c\uddf1",
-    "count": 21254,
+    "flag": "🇳🇱",
+    "count": 22650,
     "description": "Netherlands national composition & market database",
-    "asset": "assets/food_data/netherlands.json"
+    "asset": "assets/food_data/netherlands.tsv.gz"
+  },
+  {
+    "id": "japan",
+    "name": "Japanese & Asian",
+    "country": "Japan",
+    "flag": "🇯🇵",
+    "count": 22435,
+    "description": "Japan national composition & market database",
+    "asset": "assets/food_data/japan.tsv.gz"
   }
 ]

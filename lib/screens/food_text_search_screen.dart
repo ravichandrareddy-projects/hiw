@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/food_item.dart';
+import '../core/food_nutrition_database.dart';
 import '../core/food_result.dart';
 import '../core/food_search_service.dart';
 import '../themes/hiw_theme.dart';
@@ -35,7 +36,15 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
   bool _searched = false;
   String _filter = 'All';
 
-  static const _filters = ['All', 'Indian', 'Rice Dishes', 'Non-Veg', 'Veg'];
+  static const _filters = [
+    'All',
+    'Indian',
+    'USA',
+    'UK',
+    'Rice Dishes',
+    'Non-Veg',
+    'Veg',
+  ];
   static const _quick = [
     'Biryani',
     'Chicken Biryani',
@@ -46,6 +55,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
 
   @override
   void dispose() {
+    FoodNutritionDatabase().indexedCountNotifier.removeListener(_onDbUpdated);
     _ctrl.dispose();
     _deb?.cancel();
     super.dispose();
@@ -54,44 +64,47 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
   @override
   void initState() {
     super.initState();
+    FoodNutritionDatabase().indexedCountNotifier.addListener(_onDbUpdated);
+    FoodNutritionDatabase().loadAllCategories();
     final q = widget.initialQuery?.trim() ?? '';
     if (q.isNotEmpty) {
       _ctrl.text = q;
       _searched = true;
-      _hits = _svc.search(q, limit: 12);
+      _hits = _svc.search(q, limit: 25, category: _filter);
     }
+  }
+
+  void _onDbUpdated() {
+    if (!mounted) return;
+    setState(() {
+      if (_searched && _ctrl.text.trim().isNotEmpty) {
+        _hits = _svc.search(_ctrl.text, limit: 25, category: _filter);
+      }
+    });
   }
 
   void _onChanged(String v) {
     _deb?.cancel();
-    _deb = Timer(const Duration(milliseconds: 250), () {
+    _deb = Timer(const Duration(milliseconds: 200), () {
       if (!mounted) return;
       setState(() {
         _searched = v.trim().isNotEmpty;
-        _hits = _svc.search(v, limit: 12);
+        _hits = _svc.search(v, limit: 25, category: _filter);
       });
     });
   }
 
-  List<FoodSearchHit> get _filtered {
-    if (_filter == 'All') return _hits;
-    return _hits.where((h) {
-      final r = h.record;
-      switch (_filter) {
-        case 'Indian':
-          return r.region.toLowerCase().contains('india');
-        case 'Rice Dishes':
-          return r.name.toLowerCase().contains('rice') ||
-              r.name.toLowerCase().contains('biryani');
-        case 'Non-Veg':
-          return r.diet.toLowerCase().contains('non');
-        case 'Veg':
-          return r.diet.toLowerCase() == 'veg';
-        default:
-          return true;
-      }
-    }).toList();
+  String _formatCount(int n) {
+    final s = n.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+      buf.write(s[i]);
+    }
+    return buf.toString();
   }
+
+  List<FoodSearchHit> get _filtered => _hits;
 
   void _openResult(FoodSearchHit hit) {
     final res = FoodRecognitionResult.fromRecord(
@@ -111,6 +124,9 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
   Widget build(BuildContext context) {
     final t = HiwTheme.of(context);
     final list = _filtered;
+    final db = FoodNutritionDatabase();
+    final totalCount = db.totalDatabaseCount > 2790 ? db.totalDatabaseCount : 655172;
+    final formattedTotal = _formatCount(totalCount);
 
     const cream = Color(0xFFF5EDE0);
     const creamInk = Color(0xFF2A211A);
@@ -229,11 +245,36 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                   fontSize: 24.sp,
                 ),
               ),
-              SizedBox(height: 4.h),
-              Text(
-                'Search from HIW food database',
-                style: TextStyle(
-                    color: t.mutedColor, fontSize: 13.sp),
+              SizedBox(height: 6.h),
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 10.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: t.accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                          color: t.accentColor.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.arrow_upward_rounded,
+                            size: 13.sp, color: t.accentColor),
+                        SizedBox(width: 4.w),
+                        Text(
+                          '$formattedTotal+ Verified Food Index ↑',
+                          style: TextStyle(
+                            color: t.accentColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 14.h),
               // Glass search bar
@@ -254,7 +295,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                       style: TextStyle(
                           color: t.inkColor, fontSize: 15.sp),
                       decoration: InputDecoration(
-                        hintText: 'Search dosa, biryani, idli...',
+                        hintText: 'Search $formattedTotal+ verified foods (dosa, burger, salad...)',
                         hintStyle: TextStyle(
                             color: t.mutedColor, fontSize: 14.sp),
                         prefixIcon: Icon(Icons.search_rounded,
@@ -322,8 +363,18 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                     final f = _filters[i];
                     final sel = _filter == f;
                     return GestureDetector(
-                      onTap: () =>
-                          setState(() => _filter = f),
+                      onTap: () {
+                        setState(() {
+                          _filter = f;
+                          if (_searched && _ctrl.text.trim().isNotEmpty) {
+                            _hits = _svc.search(
+                              _ctrl.text,
+                              limit: 25,
+                              category: _filter,
+                            );
+                          }
+                        });
+                      },
                       child: Container(
                         padding: EdgeInsets.symmetric(
                             horizontal: 14.w, vertical: 8.h),
@@ -357,11 +408,31 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
               Expanded(
                 child: !_searched
                     ? Center(
-                        child: Text(
-                          'Type to search 2,600+ foods',
-                          style: TextStyle(
-                              color: t.mutedColor,
-                              fontSize: 13.sp),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.manage_search_rounded,
+                              size: 44.sp,
+                              color: t.mutedColor.withValues(alpha: 0.5),
+                            ),
+                            SizedBox(height: 10.h),
+                            Text(
+                              'Type to search $formattedTotal+ verified foods ↑',
+                              style: TextStyle(
+                                  color: t.inkColor,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14.sp),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Global nutrition index across 11 countries & Indian regional dishes',
+                              style: TextStyle(
+                                  color: t.mutedColor,
+                                  fontSize: 11.5.sp),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
                       )
                     : list.isEmpty

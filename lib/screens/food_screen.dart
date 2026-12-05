@@ -22,6 +22,7 @@ import '../core/food_addons_config.dart';
 import '../core/food_nutrition_database.dart';
 import '../core/generic_nutrition_engine.dart';
 import '../core/history_store.dart';
+import '../core/serving_catalog.dart';
 import '../services/food_recognition_service.dart';
 import '../themes/hiw_theme.dart';
 import '../core/water_store.dart';
@@ -1518,7 +1519,9 @@ class _FoodScreenState extends State<FoodScreen> {
   Widget _addonsEntry() {
     final t = HiwTheme.of(context);
     final accent = Theme.of(context).primaryColor;
-    final bool hasAddons = foodAddons.containsKey(detectedFoodLabel);
+    final catalogSpec = ServingCatalog.getSpec(detectedFoodLabel ?? '');
+    final bool hasAddons = foodAddons.containsKey(detectedFoodLabel) ||
+        catalogSpec.contextualAddons.isNotEmpty;
     final edible = _scanItems.where((i) => i.isEdible).toList();
     final bool isCombo = edible.length > 1;
     final int comboKcal = isCombo
@@ -1622,12 +1625,22 @@ class _FoodScreenState extends State<FoodScreen> {
             return;
           }
           if (hasAddons) {
+            final activeAddons = foodAddons[detectedFoodLabel!] ?? [
+              FoodAddon(
+                id: "sides",
+                title: "Sides, Chutneys & Extras",
+                type: AddonType.multiChoice,
+                options: catalogSpec.contextualAddons
+                    .map((c) => FoodAddonOption(id: c.id, label: c.label))
+                    .toList(),
+              ),
+            ];
             final result = await Navigator.push<Map<String, dynamic>>(
               context,
               MaterialPageRoute(
                 builder: (_) => GenericAddonsScreen(
                   foodLabel: detectedFoodLabel!,
-                  addons: foodAddons[detectedFoodLabel!]!,
+                  addons: activeAddons,
                 ),
               ),
             );

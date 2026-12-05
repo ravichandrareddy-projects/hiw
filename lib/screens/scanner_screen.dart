@@ -1298,12 +1298,12 @@ class _ScannerScreenState extends State<ScannerScreen>
               ),
             ),
 
-          // ── ANALYZING STATE: square photo over rainbow smoke ──
-          if (_isAnalyzing && _image != null)
+          // ── ANALYZING STATE: DayTrace rainbow aurora fluid fog + photo card ──
+          if (_isAnalyzing)
             Positioned.fill(
               child: RainbowScanOverlay(
                 statusText: _loadingStatus,
-                image: FileImage(File(_image!.path)),
+                image: _image != null ? FileImage(File(_image!.path)) : null,
               ),
             ),
 

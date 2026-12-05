@@ -130,5 +130,30 @@ void main() {
       expect(usaHits.isNotEmpty, true);
       expect(usaHits.first.record.name, 'Classic Cheeseburger');
     });
+
+    test('Full Global Nutrition Database (.tsv.gz + categories_meta) loads and searches 655k+ foods', () async {
+      final db = FoodNutritionDatabase();
+      await db.loadCategoriesMeta();
+      expect(db.categories.length, 11);
+      expect(db.totalDatabaseCount, greaterThan(650000));
+
+      final usaOk = await db.loadCategory('usa');
+      expect(usaOk, isTrue);
+      final indiaOk = await db.loadCategory('india');
+      expect(indiaOk, isTrue);
+
+      final svc = FoodSearchService()..clearCache();
+      // Newly added USA FDC Branded food item from Global-Food-Nutrition-Database.zip
+      final waffleHits = svc.search('Keebler Cones Waffle Cone', category: 'USA');
+      expect(waffleHits, isNotEmpty);
+      expect(waffleHits.first.record.caloriesPer100g, greaterThan(0));
+
+      final kelloggHits = svc.search('Kellogg Apple Jacks', category: 'USA');
+      expect(kelloggHits, isNotEmpty);
+
+      // Indian curated food lookup still intact
+      final dosaHits = svc.search('Masala Dosa', category: 'India');
+      expect(dosaHits, isNotEmpty);
+    });
   });
 }

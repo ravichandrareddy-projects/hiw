@@ -72,3 +72,6 @@ flutter:
     - assets/sankranti/
     - assets/new_year/
     - assets/ml/
+
+  shaders:
+    - shaders/aurora_analysis.frag
