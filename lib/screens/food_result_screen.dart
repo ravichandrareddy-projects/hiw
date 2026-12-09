@@ -1092,17 +1092,7 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
       // Combo plate → one FoodItem per food, same meal, same pipeline.
       final foods = _live.isCombo
           ? _live.toFoodItems()
-          : [
-              FoodItem(
-                name: _live.displayName,
-                mealType: _live.mealType,
-                calories: _live.calories,
-                protein: _live.protein,
-                carbs: _live.carbs,
-                fats: _live.fats,
-                fiber: _live.fiber,
-              )
-            ];
+          : [_live.toFoodItem()];
       for (final food in foods) {
         NutritionStore().addFood(food);
         try {

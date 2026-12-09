@@ -24,14 +24,23 @@ class FoodHiveAdapter extends TypeAdapter<FoodHive> {
       carbs: fields[4] as double,
       fats: fields[5] as double,
       time: fields[6] as DateTime,
-      fiber: fields[7] as double,
+      fiber: fields[7] as double? ?? 0.0,
+      vitaminA: fields[8] as double? ?? 0.0,
+      vitaminC: fields[9] as double? ?? 0.0,
+      vitaminB6: fields[10] as double? ?? 0.0,
+      calcium: fields[11] as double? ?? 0.0,
+      iron: fields[12] as double? ?? 0.0,
+      potassium: fields[13] as double? ?? 0.0,
+      magnesium: fields[14] as double? ?? 0.0,
+      sodium: fields[15] as double? ?? 0.0,
+      zinc: fields[16] as double? ?? 0.0,
     );
   }
 
   @override
   void write(BinaryWriter writer, FoodHive obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(17)
       ..writeByte(0)
       ..write(obj.name)
       ..writeByte(1)
@@ -47,7 +56,25 @@ class FoodHiveAdapter extends TypeAdapter<FoodHive> {
       ..writeByte(6)
       ..write(obj.time)
       ..writeByte(7)
-      ..write(obj.fiber);
+      ..write(obj.fiber)
+      ..writeByte(8)
+      ..write(obj.vitaminA)
+      ..writeByte(9)
+      ..write(obj.vitaminC)
+      ..writeByte(10)
+      ..write(obj.vitaminB6)
+      ..writeByte(11)
+      ..write(obj.calcium)
+      ..writeByte(12)
+      ..write(obj.iron)
+      ..writeByte(13)
+      ..write(obj.potassium)
+      ..writeByte(14)
+      ..write(obj.magnesium)
+      ..writeByte(15)
+      ..write(obj.sodium)
+      ..writeByte(16)
+      ..write(obj.zinc);
   }
 
   @override

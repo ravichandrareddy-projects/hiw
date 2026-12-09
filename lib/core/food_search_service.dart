@@ -332,7 +332,7 @@ class FoodSearchService {
       }
     }
 
-    // Search expanded 655k+ multi-country index (USA, India, UK, Canada, EU, Japan, Australia)
+    // Search expanded 1M+ 41-country index (India, USA, UK, EU, Asia, Americas, etc.)
     final qRawLower = query.toLowerCase().trim();
     final qTokens = qRawLower.split(RegExp(r'\s+')).where((t) => t.length > 1).toList();
     final countryHits = db.searchCountryTables(

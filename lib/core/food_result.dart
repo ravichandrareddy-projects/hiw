@@ -252,6 +252,11 @@ class FoodRecognitionResult {
 
   /// Final FoodItem for the existing meal pipeline.
   FoodItem toFoodItem() {
+    final rec = record;
+    final factor = (servingWeightG * quantity) / 100.0;
+    double scale(double v, [int decimals = 1]) =>
+        double.parse((v * factor).toStringAsFixed(decimals));
+
     return FoodItem(
       name: displayName,
       mealType: mealType,
@@ -260,6 +265,15 @@ class FoodRecognitionResult {
       carbs: carbs,
       fats: fats,
       fiber: fiber,
+      vitaminA: rec != null ? scale(rec.vitaminAUg) : 0.0,
+      vitaminC: rec != null ? scale(rec.vitaminCMg) : 0.0,
+      vitaminB6: rec != null ? scale(rec.vitaminB6Mg, 2) : 0.0,
+      calcium: rec != null ? scale(rec.calciumMg) : 0.0,
+      iron: rec != null ? scale(rec.ironMg) : 0.0,
+      potassium: rec != null ? scale(rec.potassiumMg) : 0.0,
+      magnesium: rec != null ? scale(rec.magnesiumMg) : 0.0,
+      sodium: rec != null ? scale(rec.sodiumMg) : 0.0,
+      zinc: rec != null ? scale(rec.zincMg) : 0.0,
     );
   }
 

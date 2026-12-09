@@ -3,6 +3,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
 import 'package:permission_handler/permission_handler.dart';
 
 class NotificationService {
@@ -43,7 +44,7 @@ class NotificationService {
     }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_hiw');
 
     const InitializationSettings initializationSettings = InitializationSettings(
       android: initializationSettingsAndroid,
@@ -104,6 +105,9 @@ class NotificationService {
           'meal_reminders_channel_v4',
           'Meal Reminders',
           channelDescription: 'Notifications for your scheduled meal times',
+          icon: '@drawable/ic_stat_hiw',
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/launch_image'),
+          color: Color(0xFF00D4B8),
           importance: Importance.max,
           priority: Priority.high,
           showWhen: true,
@@ -146,6 +150,9 @@ class NotificationService {
           'test_channel_v5',
           'Test Notifications',
           channelDescription: 'Testing scheduled notifications',
+          icon: '@drawable/ic_stat_hiw',
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/launch_image'),
+          color: Color(0xFF00D4B8),
           importance: Importance.max,
           priority: Priority.high,
           showWhen: true,
@@ -187,6 +194,9 @@ class NotificationService {
             'water_reminders_channel',
             'Water Reminders',
             channelDescription: 'Hydration alerts with quiet hours respect',
+            icon: '@drawable/ic_stat_hiw',
+            largeIcon: DrawableResourceAndroidBitmap('@drawable/launch_image'),
+            color: Color(0xFF00D4B8),
             importance: Importance.max,
             priority: Priority.high,
           ),
@@ -228,6 +238,9 @@ class NotificationService {
           'streak_channel',
           'Streak Reminders',
           channelDescription: 'Evening streak protection nudge',
+          icon: '@drawable/ic_stat_hiw',
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/launch_image'),
+          color: Color(0xFF00D4B8),
           importance: Importance.max,
           priority: Priority.high,
         ),
@@ -261,6 +274,9 @@ class NotificationService {
           'nutrition_channel',
           'Nutrition Reminders',
           channelDescription: 'Daily macro and nutrient checkpoints',
+          icon: '@drawable/ic_stat_hiw',
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/launch_image'),
+          color: Color(0xFF00D4B8),
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
         ),
@@ -285,6 +301,9 @@ class NotificationService {
         AndroidNotificationDetails(
       'immediate_notifications_channel',
       'Immediate Notifications',
+      icon: '@drawable/ic_stat_hiw',
+      largeIcon: DrawableResourceAndroidBitmap('@drawable/launch_image'),
+      color: Color(0xFF00D4B8),
       importance: Importance.max,
       priority: Priority.high,
       showWhen: true,

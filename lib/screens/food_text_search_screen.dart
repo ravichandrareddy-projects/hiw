@@ -125,8 +125,10 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
     final t = HiwTheme.of(context);
     final list = _filtered;
     final db = FoodNutritionDatabase();
-    final totalCount = db.totalDatabaseCount > 2790 ? db.totalDatabaseCount : 655172;
-    final formattedTotal = _formatCount(totalCount);
+    final totalCount =
+        db.totalDatabaseCount > 2790 ? db.totalDatabaseCount : 1000000;
+    final formattedTotal =
+        totalCount >= 990000 ? '1M' : _formatCount(totalCount);
 
     const cream = Color(0xFFF5EDE0);
     const creamInk = Color(0xFF2A211A);
@@ -426,7 +428,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                             ),
                             SizedBox(height: 4.h),
                             Text(
-                              'Global nutrition index across 11 countries & Indian regional dishes',
+                              'Global nutrition index across ${db.categories.isNotEmpty ? db.categories.length : 41} countries & Indian regional dishes',
                               style: TextStyle(
                                   color: t.mutedColor,
                                   fontSize: 11.5.sp),

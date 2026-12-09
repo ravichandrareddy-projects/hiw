@@ -4,7 +4,7 @@
     "name": "Indian Cuisine",
     "country": "India",
     "flag": "🇮🇳",
-    "count": 31267,
+    "count": 36806,
     "description": "IFCT ICMR-NIN, INDB, regional recipes, sweets & dishes",
     "asset": "assets/food_data/india.tsv.gz"
   },
@@ -13,7 +13,7 @@
     "name": "American / USA",
     "country": "United States",
     "flag": "🇺🇸",
-    "count": 361687,
+    "count": 438711,
     "description": "USDA FoodData Central 2026 & USA market database",
     "asset": "assets/food_data/usa.tsv.gz"
   },
@@ -22,7 +22,7 @@
     "name": "British / UK",
     "country": "United Kingdom",
     "flag": "🇬🇧",
-    "count": 32728,
+    "count": 41085,
     "description": "United Kingdom national composition & market database",
     "asset": "assets/food_data/uk.tsv.gz"
   },
@@ -31,7 +31,7 @@
     "name": "Canadian Cuisine",
     "country": "Canada",
     "flag": "🇨🇦",
-    "count": 34073,
+    "count": 42995,
     "description": "Canada national composition & market database",
     "asset": "assets/food_data/canada.tsv.gz"
   },
@@ -40,7 +40,7 @@
     "name": "German Cuisine",
     "country": "Germany",
     "flag": "🇩🇪",
-    "count": 37579,
+    "count": 40254,
     "description": "Germany national composition & market database",
     "asset": "assets/food_data/germany.tsv.gz"
   },
@@ -49,7 +49,7 @@
     "name": "French Cuisine",
     "country": "France",
     "flag": "🇫🇷",
-    "count": 33323,
+    "count": 39488,
     "description": "France national composition & market database",
     "asset": "assets/food_data/france.tsv.gz"
   },
@@ -58,7 +58,7 @@
     "name": "Italian & Mediterranean",
     "country": "Italy",
     "flag": "🇮🇹",
-    "count": 28455,
+    "count": 38002,
     "description": "Italy national composition & market database",
     "asset": "assets/food_data/italy.tsv.gz"
   },
@@ -67,7 +67,7 @@
     "name": "Spanish Cuisine",
     "country": "Spain",
     "flag": "🇪🇸",
-    "count": 28030,
+    "count": 36054,
     "description": "Spain national composition & market database",
     "asset": "assets/food_data/spain.tsv.gz"
   },
@@ -76,7 +76,7 @@
     "name": "Australian Cuisine",
     "country": "Australia",
     "flag": "🇦🇺",
-    "count": 22945,
+    "count": 27796,
     "description": "Australia national composition & market database",
     "asset": "assets/food_data/australia.tsv.gz"
   },
@@ -85,7 +85,7 @@
     "name": "Dutch & European",
     "country": "Netherlands",
     "flag": "🇳🇱",
-    "count": 22650,
+    "count": 24681,
     "description": "Netherlands national composition & market database",
     "asset": "assets/food_data/netherlands.tsv.gz"
   },
@@ -94,8 +94,278 @@
     "name": "Japanese & Asian",
     "country": "Japan",
     "flag": "🇯🇵",
-    "count": 22435,
+    "count": 28155,
     "description": "Japan national composition & market database",
     "asset": "assets/food_data/japan.tsv.gz"
+  },
+  {
+    "id": "austria",
+    "name": "Austrian Cuisine",
+    "country": "Austria",
+    "flag": "🇦🇹",
+    "count": 7149,
+    "description": "Austria market & food composition database",
+    "asset": "assets/food_data/austria.tsv.gz"
+  },
+  {
+    "id": "belgium",
+    "name": "Belgian Cuisine",
+    "country": "Belgium",
+    "flag": "🇧🇪",
+    "count": 7114,
+    "description": "Belgium market & food composition database",
+    "asset": "assets/food_data/belgium.tsv.gz"
+  },
+  {
+    "id": "brazil",
+    "name": "Brazilian Cuisine",
+    "country": "Brazil",
+    "flag": "🇧🇷",
+    "count": 7094,
+    "description": "Brazil market & food composition database",
+    "asset": "assets/food_data/brazil.tsv.gz"
+  },
+  {
+    "id": "bulgaria",
+    "name": "Bulgarian Cuisine",
+    "country": "Bulgaria",
+    "flag": "🇧🇬",
+    "count": 7048,
+    "description": "Bulgaria market & food composition database",
+    "asset": "assets/food_data/bulgaria.tsv.gz"
+  },
+  {
+    "id": "czech_republic",
+    "name": "Czech Cuisine",
+    "country": "Czech Republic",
+    "flag": "🇨🇿",
+    "count": 7121,
+    "description": "Czech Republic market & food composition database",
+    "asset": "assets/food_data/czech_republic.tsv.gz"
+  },
+  {
+    "id": "denmark",
+    "name": "Danish Cuisine",
+    "country": "Denmark",
+    "flag": "🇩🇰",
+    "count": 6989,
+    "description": "Denmark market & food composition database",
+    "asset": "assets/food_data/denmark.tsv.gz"
+  },
+  {
+    "id": "finland",
+    "name": "Finnish Cuisine",
+    "country": "Finland",
+    "flag": "🇫🇮",
+    "count": 7133,
+    "description": "Finland market & food composition database",
+    "asset": "assets/food_data/finland.tsv.gz"
+  },
+  {
+    "id": "hungary",
+    "name": "Hungarian Cuisine",
+    "country": "Hungary",
+    "flag": "🇭🇺",
+    "count": 7143,
+    "description": "Hungary market & food composition database",
+    "asset": "assets/food_data/hungary.tsv.gz"
+  },
+  {
+    "id": "ireland",
+    "name": "Irish Cuisine",
+    "country": "Ireland",
+    "flag": "🇮🇪",
+    "count": 7190,
+    "description": "Ireland market & food composition database",
+    "asset": "assets/food_data/ireland.tsv.gz"
+  },
+  {
+    "id": "israel",
+    "name": "Israeli Cuisine",
+    "country": "Israel",
+    "flag": "🇮🇱",
+    "count": 7160,
+    "description": "Israel market & food composition database",
+    "asset": "assets/food_data/israel.tsv.gz"
+  },
+  {
+    "id": "luxembourg",
+    "name": "Luxembourg Cuisine",
+    "country": "Luxembourg",
+    "flag": "🇱🇺",
+    "count": 7180,
+    "description": "Luxembourg market & food composition database",
+    "asset": "assets/food_data/luxembourg.tsv.gz"
+  },
+  {
+    "id": "mexico",
+    "name": "Mexican Cuisine",
+    "country": "Mexico",
+    "flag": "🇲🇽",
+    "count": 7070,
+    "description": "Mexico market & food composition database",
+    "asset": "assets/food_data/mexico.tsv.gz"
+  },
+  {
+    "id": "new_zealand",
+    "name": "New Zealand Cuisine",
+    "country": "New Zealand",
+    "flag": "🇳🇿",
+    "count": 7109,
+    "description": "New Zealand market & food composition database",
+    "asset": "assets/food_data/new_zealand.tsv.gz"
+  },
+  {
+    "id": "norway",
+    "name": "Norwegian Cuisine",
+    "country": "Norway",
+    "flag": "🇳🇴",
+    "count": 6989,
+    "description": "Norway market & food composition database",
+    "asset": "assets/food_data/norway.tsv.gz"
+  },
+  {
+    "id": "poland",
+    "name": "Polish Cuisine",
+    "country": "Poland",
+    "flag": "🇵🇱",
+    "count": 7100,
+    "description": "Poland market & food composition database",
+    "asset": "assets/food_data/poland.tsv.gz"
+  },
+  {
+    "id": "portugal",
+    "name": "Portuguese Cuisine",
+    "country": "Portugal",
+    "flag": "🇵🇹",
+    "count": 7058,
+    "description": "Portugal market & food composition database",
+    "asset": "assets/food_data/portugal.tsv.gz"
+  },
+  {
+    "id": "romania",
+    "name": "Romanian Cuisine",
+    "country": "Romania",
+    "flag": "🇷🇴",
+    "count": 7130,
+    "description": "Romania market & food composition database",
+    "asset": "assets/food_data/romania.tsv.gz"
+  },
+  {
+    "id": "russia",
+    "name": "Russian Cuisine",
+    "country": "Russia",
+    "flag": "🇷🇺",
+    "count": 7217,
+    "description": "Russia market & food composition database",
+    "asset": "assets/food_data/russia.tsv.gz"
+  },
+  {
+    "id": "sweden",
+    "name": "Swedish Cuisine",
+    "country": "Sweden",
+    "flag": "🇸🇪",
+    "count": 6946,
+    "description": "Sweden market & food composition database",
+    "asset": "assets/food_data/sweden.tsv.gz"
+  },
+  {
+    "id": "switzerland",
+    "name": "Swiss Cuisine",
+    "country": "Switzerland",
+    "flag": "🇨🇭",
+    "count": 7169,
+    "description": "Switzerland market & food composition database",
+    "asset": "assets/food_data/switzerland.tsv.gz"
+  },
+  {
+    "id": "thailand",
+    "name": "Thai Cuisine",
+    "country": "Thailand",
+    "flag": "🇹🇭",
+    "count": 7171,
+    "description": "Thailand market & food composition database",
+    "asset": "assets/food_data/thailand.tsv.gz"
+  },
+  {
+    "id": "argentina",
+    "name": "Argentine Cuisine",
+    "country": "Argentina",
+    "flag": "🇦🇷",
+    "count": 6621,
+    "description": "Argentina market & food composition database",
+    "asset": "assets/food_data/argentina.tsv.gz"
+  },
+  {
+    "id": "lithuania",
+    "name": "Lithuanian Cuisine",
+    "country": "Lithuania",
+    "flag": "🇱🇹",
+    "count": 6493,
+    "description": "Lithuania market & food composition database",
+    "asset": "assets/food_data/lithuania.tsv.gz"
+  },
+  {
+    "id": "greece",
+    "name": "Greek Cuisine",
+    "country": "Greece",
+    "flag": "🇬🇷",
+    "count": 6286,
+    "description": "Greece market & food composition database",
+    "asset": "assets/food_data/greece.tsv.gz"
+  },
+  {
+    "id": "singapore",
+    "name": "Singaporean Cuisine",
+    "country": "Singapore",
+    "flag": "🇸🇬",
+    "count": 6266,
+    "description": "Singapore market & food composition database",
+    "asset": "assets/food_data/singapore.tsv.gz"
+  },
+  {
+    "id": "south_africa",
+    "name": "South African Cuisine",
+    "country": "South Africa",
+    "flag": "🇿🇦",
+    "count": 6131,
+    "description": "South Africa market & food composition database",
+    "asset": "assets/food_data/south_africa.tsv.gz"
+  },
+  {
+    "id": "colombia",
+    "name": "Colombian Cuisine",
+    "country": "Colombia",
+    "flag": "🇨🇴",
+    "count": 5596,
+    "description": "Colombia market & food composition database",
+    "asset": "assets/food_data/colombia.tsv.gz"
+  },
+  {
+    "id": "estonia",
+    "name": "Estonian Cuisine",
+    "country": "Estonia",
+    "flag": "🇪🇪",
+    "count": 5743,
+    "description": "Estonia market & food composition database",
+    "asset": "assets/food_data/estonia.tsv.gz"
+  },
+  {
+    "id": "saudi_arabia",
+    "name": "Saudi Arabian Cuisine",
+    "country": "Saudi Arabia",
+    "flag": "🇸🇦",
+    "count": 5199,
+    "description": "Saudi Arabia market & food composition database",
+    "asset": "assets/food_data/saudi_arabia.tsv.gz"
+  },
+  {
+    "id": "turkey",
+    "name": "Turkish Cuisine",
+    "country": "Turkey",
+    "flag": "🇹🇷",
+    "count": 5141,
+    "description": "Turkey market & food composition database",
+    "asset": "assets/food_data/turkey.tsv.gz"
   }
 ]

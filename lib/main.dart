@@ -55,90 +55,39 @@ final themeManager = ThemeManager(); // Singleton
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // ⚡ First frame immediately — heavy init (Hive, notifications,
-  // food DB) runs behind the boot splash instead of blocking runApp,
-  // which was causing 2-3s of black screen before the HIW animation.
-  runApp(const HIWBootApp());
+  // ⚡ Start HIWApp immediately on Frame 0 so SplashScreen animates at once
+  // while heavy init runs concurrently in the background (zero frozen wait).
+  runApp(const HIWApp());
 }
 
-/// Instant boot splash: zero async deps so the first frame paints
-/// immediately over the native window. Kicks off heavy init, then
-/// swaps to the real app. Keeps HIW branding (no black flash).
-class HIWBootApp extends StatelessWidget {
-  const HIWBootApp({super.key});
+Future<void>? _bootInitFuture;
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: _BootScreen(),
-    );
-  }
+Future<void> _ensureBootInit() {
+  return _bootInitFuture ??= _runBootInit();
 }
 
-class _BootScreen extends StatefulWidget {
-  const _BootScreen();
-
-  @override
-  State<_BootScreen> createState() => _BootScreenState();
-}
-
-class _BootScreenState extends State<_BootScreen> {
-  @override
-  void initState() {
-    super.initState();
-    _boot();
-  }
-
-  Future<void> _boot() async {
+Future<void> _runBootInit() async {
+  // Hive must open before NutritionStore; all other services init in parallel.
+  final hiveChain = () async {
     try {
-      await initHive(); // ✅ Hive init once
-      NutritionStore(); // 🔥 force restore calories BEFORE UI
+      await initHive();
+      NutritionStore(); // force restore calories BEFORE MainShell builds
     } catch (_) {}
     try {
-      await NotificationService().init();
-    } catch (_) {}
-    try {
-      await VersionService.incrementVersion();
-    } catch (_) {}
-    try {
-      await FoodNutritionDatabase()
-          .init(); // 🥗 Load curated primary DB instantly
-      // 🌍 Background-load full 655k+ multi-country index off UI thread
+      await FoodNutritionDatabase().init();
+      // 🌍 Background-load full 1M+ 41-country index off UI thread
       unawaited(FoodNutritionDatabase().loadAllCategories());
     } catch (_) {}
-    try {
-      await AuroraShaderService.preload(); // 🌌 DayTrace continuous fluid rainbow fog
-    } catch (_) {}
-    try {
-      await ensureSupabaseAuth(); // ☁️ No-op unless dart-defines supplied
-    } catch (_) {}
-    try {
-      await AnalyticsService().init(); // 📊 No-op until Firebase ready
-    } catch (_) {}
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HIWApp()),
-    );
-  }
+  }();
 
-  @override
-  Widget build(BuildContext context) {
-    // Exactly 90x90 matching android launch_image (90dp) pixel-for-pixel
-    return Scaffold(
-      backgroundColor: const Color(0xFFFBF7EF),
-      body: Center(
-        child: SizedBox(
-          width: 90,
-          height: 90,
-          child: Image.asset(
-            'assets/logo.png',
-            fit: BoxFit.contain,
-          ),
-        ),
-      ),
-    );
-  }
+  await Future.wait([
+    hiveChain,
+    NotificationService().init().catchError((_) {}),
+    VersionService.incrementVersion().catchError((_) => 0),
+    AuroraShaderService.preload().catchError((_) {}),
+    ensureSupabaseAuth().catchError((_) {}),
+    AnalyticsService().init().catchError((_) {}),
+  ]);
 }
 
 class HIWApp extends StatelessWidget {
@@ -188,6 +137,12 @@ class _AppGateState extends State<AppGate> {
   bool _splashDone = false;
 
   @override
+  void initState() {
+    super.initState();
+    _ensureBootInit();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!_splashDone) {
       return SplashScreen(
@@ -201,9 +156,9 @@ class _AppGateState extends State<AppGate> {
       future: _decide(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
-          return const Scaffold(
-            backgroundColor: Color(0xFFFBF7EF),
-            body: SizedBox.shrink(),
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: const SizedBox.shrink(),
           );
         }
         return snapshot.data!;
@@ -212,6 +167,7 @@ class _AppGateState extends State<AppGate> {
   }
 
   Future<Widget> _decide() async {
+    await _ensureBootInit();
     // 1️⃣ Tester-verified check (Activation / Dev Code only)
     final verified = await AppState.isTesterVerified();
     if (!verified) {

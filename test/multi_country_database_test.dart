@@ -131,19 +131,21 @@ void main() {
       expect(usaHits.first.record.name, 'Classic Cheeseburger');
     });
 
-    test('Full Global Nutrition Database (.tsv.gz + categories_meta) loads and searches 655k+ foods', () async {
+    test('Full Global Nutrition Database (.tsv.gz + categories_meta) loads and searches 1M-scale 41-country foods', () async {
       final db = FoodNutritionDatabase();
       await db.loadCategoriesMeta();
-      expect(db.categories.length, 11);
-      expect(db.totalDatabaseCount, greaterThan(650000));
+      expect(db.categories.length, 41);
+      expect(db.totalDatabaseCount, greaterThan(990000));
 
       final usaOk = await db.loadCategory('usa');
       expect(usaOk, isTrue);
       final indiaOk = await db.loadCategory('india');
       expect(indiaOk, isTrue);
+      final thailandOk = await db.loadCategory('thailand');
+      expect(thailandOk, isTrue);
 
       final svc = FoodSearchService()..clearCache();
-      // Newly added USA FDC Branded food item from Global-Food-Nutrition-Database.zip
+      // USA FDC Branded food item
       final waffleHits = svc.search('Keebler Cones Waffle Cone', category: 'USA');
       expect(waffleHits, isNotEmpty);
       expect(waffleHits.first.record.caloriesPer100g, greaterThan(0));

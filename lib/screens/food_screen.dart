@@ -586,57 +586,92 @@ class _FoodScreenState extends State<FoodScreen> {
                 : CrossFadeState.showSecond,
             firstChild: Padding(
               padding: EdgeInsets.only(top: 6.h),
-              child: Column(
-                children: [
-                  _microRow(
-                      Icons.visibility_rounded,
-                      'Vitamin A',
-                      '${totals.vitaminA.toStringAsFixed(1)} µg',
-                      Colors.orangeAccent),
-                  _microRow(
-                      Icons.water_rounded,
-                      'Vitamin C',
-                      '${totals.vitaminC.toStringAsFixed(1)} mg',
-                      Colors.lightGreenAccent),
-                  _microRow(
-                      Icons.science_rounded,
-                      'Vitamin B6',
-                      '${totals.vitaminB6.toStringAsFixed(2)} mg',
-                      Colors.purpleAccent),
-                  _microRow(
-                      Icons.density_medium_rounded,
-                      'Calcium',
-                      '${totals.calcium.toStringAsFixed(1)} mg',
-                      Colors.cyanAccent),
-                  _microRow(Icons.bloodtype_rounded, 'Iron',
-                      '${totals.iron.toStringAsFixed(1)} mg', Colors.redAccent),
-                  _microRow(
-                      Icons.bolt_rounded,
-                      'Potassium',
-                      '${totals.potassium.toStringAsFixed(1)} mg',
-                      Colors.yellowAccent),
-                  _microRow(
-                      Icons.hexagon_rounded,
-                      'Magnesium',
-                      '${totals.magnesium.toStringAsFixed(1)} mg',
-                      Colors.tealAccent),
-                  _microRow(
-                      Icons.waves_rounded,
-                      'Sodium',
-                      '${totals.sodium.toStringAsFixed(1)} mg',
-                      Colors.blueAccent),
-                  _microRow(
-                      Icons.bubble_chart_rounded,
-                      'Zinc',
-                      '${totals.zinc.toStringAsFixed(1)} mg',
-                      Colors.amberAccent),
-                  SizedBox(height: 4.h),
-                  Text(
-                    '* Based on base food values — addons may vary',
-                    style: TextStyle(color: subColor, fontSize: 10.sp),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+              child: Builder(
+                builder: (_) {
+                  final microRows = <Widget>[
+                    if (totals.vitaminA > 0)
+                      _microRow(
+                          Icons.visibility_rounded,
+                          'Vitamin A',
+                          '${totals.vitaminA.toStringAsFixed(1)} µg',
+                          Colors.orangeAccent),
+                    if (totals.vitaminC > 0)
+                      _microRow(
+                          Icons.water_rounded,
+                          'Vitamin C',
+                          '${totals.vitaminC.toStringAsFixed(1)} mg',
+                          Colors.lightGreenAccent),
+                    if (totals.vitaminB6 > 0)
+                      _microRow(
+                          Icons.science_rounded,
+                          'Vitamin B6',
+                          '${totals.vitaminB6.toStringAsFixed(2)} mg',
+                          Colors.purpleAccent),
+                    if (totals.calcium > 0)
+                      _microRow(
+                          Icons.density_medium_rounded,
+                          'Calcium',
+                          '${totals.calcium.toStringAsFixed(1)} mg',
+                          Colors.cyanAccent),
+                    if (totals.iron > 0)
+                      _microRow(Icons.bloodtype_rounded, 'Iron',
+                          '${totals.iron.toStringAsFixed(1)} mg',
+                          Colors.redAccent),
+                    if (totals.potassium > 0)
+                      _microRow(
+                          Icons.bolt_rounded,
+                          'Potassium',
+                          '${totals.potassium.toStringAsFixed(1)} mg',
+                          Colors.yellowAccent),
+                    if (totals.magnesium > 0)
+                      _microRow(
+                          Icons.hexagon_rounded,
+                          'Magnesium',
+                          '${totals.magnesium.toStringAsFixed(1)} mg',
+                          Colors.tealAccent),
+                    if (totals.sodium > 0)
+                      _microRow(
+                          Icons.waves_rounded,
+                          'Sodium',
+                          '${totals.sodium.toStringAsFixed(1)} mg',
+                          Colors.blueAccent),
+                    if (totals.zinc > 0)
+                      _microRow(
+                          Icons.bubble_chart_rounded,
+                          'Zinc',
+                          '${totals.zinc.toStringAsFixed(1)} mg',
+                          Colors.amberAccent),
+                  ];
+
+                  if (microRows.isEmpty) {
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.h),
+                      child: Text(
+                        'More nutrition adding soon',
+                        style: TextStyle(
+                          color: subColor,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      ...microRows,
+                      SizedBox(height: 4.h),
+                      Text(
+                        microRows.length < 9
+                            ? 'More nutrition adding soon • based on available values'
+                            : '* Based on base food values — addons may vary',
+                        style: TextStyle(color: subColor, fontSize: 10.sp),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             secondChild: const SizedBox.shrink(),
