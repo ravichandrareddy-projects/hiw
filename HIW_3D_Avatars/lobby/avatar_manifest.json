@@ -1,0 +1,189 @@
+{
+  "Adam": {
+    "asset": "assets/avatars/male.glb",
+    "source": "source/HIW_Adam_V2.blend",
+    "sha256": "b3705f6dca07a187a49a69a611402322aab65266fdff6dba51b9ea65227f862d",
+    "glb_bytes": 17814188,
+    "triangles": 34712,
+    "joints": 54,
+    "primitives": 10,
+    "morph_targets": [
+      "Acknowledge",
+      "Arm_Size",
+      "Blink_Left",
+      "Blink_Right",
+      "Body_Weight",
+      "Brow_Raise",
+      "Chest_Size",
+      "Eyes_Closed",
+      "Frustrated",
+      "Hair_Style",
+      "Happy",
+      "Leg_Size",
+      "Look_Down",
+      "Look_Left",
+      "Look_Right",
+      "Look_Up",
+      "Muscle_Mass",
+      "Relaxed",
+      "Relaxed_Fit",
+      "Serious",
+      "Shoulder_Width",
+      "Smile",
+      "Squint",
+      "Surprise",
+      "Sway_Left",
+      "Sway_Right",
+      "Tired",
+      "Waist_Size"
+    ],
+    "textures": {
+      "Adam Skin Detail.001": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 1241237
+      },
+      "Adam Chestnut.001": {
+        "width": 2048,
+        "height": 2048,
+        "embedded_bytes": 4227267
+      },
+      "Adam Skin roughness.001": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 382786
+      },
+      "Adam Brows pigment.001": {
+        "width": 512,
+        "height": 512,
+        "embedded_bytes": 89418
+      },
+      "brown_eye": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 610817
+      },
+      "Adam Ink black.001": {
+        "width": 2048,
+        "height": 2048,
+        "embedded_bytes": 2961938
+      },
+      "male_casualsuit06_normal": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 746370
+      },
+      "Adam Kit Albedo.001": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 183064
+      },
+      "Adam Lashes pigment.001": {
+        "width": 512,
+        "height": 512,
+        "embedded_bytes": 109239
+      },
+      "shoes05_diffuse": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 1291907
+      }
+    }
+  },
+  "Eve": {
+    "asset": "assets/avatars/female.glb",
+    "source": "source/HIW_Eve_V2.blend",
+    "sha256": "56d7e02bec157e4cb289fa146938bc359499f79df5f63ba04685b3e14a7cd78f",
+    "glb_bytes": 19908564,
+    "triangles": 33280,
+    "joints": 54,
+    "primitives": 10,
+    "morph_targets": [
+      "Acknowledge",
+      "Arm_Size",
+      "Blink_Left",
+      "Blink_Right",
+      "Body_Weight",
+      "Brow_Raise",
+      "Chest_Size",
+      "Eyes_Closed",
+      "Frustrated",
+      "Hair_Style",
+      "Happy",
+      "Leg_Size",
+      "Look_Down",
+      "Look_Left",
+      "Look_Right",
+      "Look_Up",
+      "Muscle_Mass",
+      "Relaxed",
+      "Relaxed_Fit",
+      "Serious",
+      "Shoulder_Width",
+      "Smile",
+      "Squint",
+      "Surprise",
+      "Sway_Left",
+      "Sway_Right",
+      "Tired",
+      "Waist_Size"
+    ],
+    "textures": {
+      "Eve Skin Detail.003": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 1296308
+      },
+      "Eve Chestnut.001": {
+        "width": 2048,
+        "height": 2048,
+        "embedded_bytes": 4597527
+      },
+      "Eve Skin roughness.002": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 370939
+      },
+      "Eve | Defined Brows": {
+        "width": 512,
+        "height": 512,
+        "embedded_bytes": 28357
+      },
+      "brown_eye": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 610817
+      },
+      "Eve Ink black.001": {
+        "width": 2048,
+        "height": 2048,
+        "embedded_bytes": 2823092
+      },
+      "Eve | Charcoal interlock": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 18372
+      },
+      "Eve | Defined Lashes": {
+        "width": 512,
+        "height": 512,
+        "embedded_bytes": 90866
+      },
+      "shoes05_diffuse": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 1291907
+      },
+      "female_casualsuit01_normal": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 540013
+      },
+      "Eve Kit Albedo.002": {
+        "width": 1024,
+        "height": 1024,
+        "embedded_bytes": 257578
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   gtk
+  thermion_flutter
   url_launcher_linux
 )
 

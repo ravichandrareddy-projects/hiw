@@ -1,0 +1,350 @@
+{
+  "Adam": {
+    "Idle": {
+      "duration_seconds": 4.0417,
+      "channels": 162
+    },
+    "Breathing": {
+      "duration_seconds": 4.5417,
+      "channels": 162
+    },
+    "Walking": {
+      "duration_seconds": 1.2083,
+      "channels": 162
+    },
+    "Stretching": {
+      "duration_seconds": 4.875,
+      "channels": 162
+    },
+    "High_Energy": {
+      "duration_seconds": 1.875,
+      "channels": 162
+    },
+    "Low_Energy": {
+      "duration_seconds": 3.7083,
+      "channels": 162
+    },
+    "Recovery": {
+      "duration_seconds": 4.7083,
+      "channels": 162
+    },
+    "Celebration": {
+      "duration_seconds": 2.875,
+      "channels": 162
+    },
+    "Relaxed": {
+      "duration_seconds": 4.2083,
+      "channels": 162
+    },
+    "Jogging": {
+      "duration_seconds": 0.7917,
+      "channels": 162
+    },
+    "Idle_Settle": {
+      "duration_seconds": 18.0417,
+      "channels": 162
+    },
+    "Idle_Observe": {
+      "duration_seconds": 22.0417,
+      "channels": 162
+    },
+    "Idle_Unwind": {
+      "duration_seconds": 20.0417,
+      "channels": 162
+    },
+    "Idle_Neutral": {
+      "duration_seconds": 8.0417,
+      "channels": 162
+    },
+    "Idle_Breathing": {
+      "duration_seconds": 9.375,
+      "channels": 162
+    },
+    "Idle_WeightShift_Left": {
+      "duration_seconds": 6.5417,
+      "channels": 162
+    },
+    "Idle_WeightShift_Right": {
+      "duration_seconds": 6.875,
+      "channels": 162
+    },
+    "Idle_Look_Left": {
+      "duration_seconds": 5.2083,
+      "channels": 162
+    },
+    "Idle_Look_Right": {
+      "duration_seconds": 5.7083,
+      "channels": 162
+    },
+    "Idle_Look_Around": {
+      "duration_seconds": 8.5417,
+      "channels": 162
+    },
+    "Idle_Head_Tilt": {
+      "duration_seconds": 4.7083,
+      "channels": 162
+    },
+    "Idle_Hand_Adjustment": {
+      "duration_seconds": 4.875,
+      "channels": 162
+    },
+    "Idle_Finger_Movement": {
+      "duration_seconds": 4.2083,
+      "channels": 162
+    },
+    "Idle_Wrist_Adjustment": {
+      "duration_seconds": 5.375,
+      "channels": 162
+    },
+    "Idle_Shoulder_Relax": {
+      "duration_seconds": 5.2083,
+      "channels": 162
+    },
+    "Idle_Neck_Stretch": {
+      "duration_seconds": 7.5417,
+      "channels": 162
+    },
+    "Idle_Relaxed": {
+      "duration_seconds": 9.0417,
+      "channels": 162
+    },
+    "Reaction_Food": {
+      "duration_seconds": 2.7083,
+      "channels": 162
+    },
+    "Reaction_Water": {
+      "duration_seconds": 2.875,
+      "channels": 162
+    },
+    "Reaction_Celebration": {
+      "duration_seconds": 3.5417,
+      "channels": 162
+    },
+    "Blink": {
+      "duration_seconds": 5.0,
+      "channels": 3
+    },
+    "Smile_Blink": {
+      "duration_seconds": 5.0,
+      "channels": 3
+    },
+    "Face_Attentive": {
+      "duration_seconds": 27.0,
+      "channels": 4
+    },
+    "Face_Neutral": {
+      "duration_seconds": 28.0,
+      "channels": 4
+    },
+    "Face_Smile": {
+      "duration_seconds": 29.0,
+      "channels": 4
+    },
+    "Face_Serious": {
+      "duration_seconds": 30.0,
+      "channels": 4
+    },
+    "Face_Frustrated": {
+      "duration_seconds": 27.0,
+      "channels": 4
+    },
+    "Face_Tired": {
+      "duration_seconds": 28.0,
+      "channels": 4
+    },
+    "Face_Happy": {
+      "duration_seconds": 29.0,
+      "channels": 4
+    },
+    "Face_Relaxed": {
+      "duration_seconds": 30.0,
+      "channels": 4
+    },
+    "Idle_Smile": {
+      "duration_seconds": 3.5,
+      "channels": 3
+    },
+    "Idle_Blink": {
+      "duration_seconds": 1.5,
+      "channels": 3
+    },
+    "Idle_Double_Blink": {
+      "duration_seconds": 1.5,
+      "channels": 3
+    }
+  },
+  "Eve": {
+    "Idle": {
+      "duration_seconds": 4.0417,
+      "channels": 162
+    },
+    "Breathing": {
+      "duration_seconds": 4.5417,
+      "channels": 162
+    },
+    "Walking": {
+      "duration_seconds": 1.2083,
+      "channels": 162
+    },
+    "Stretching": {
+      "duration_seconds": 4.875,
+      "channels": 162
+    },
+    "High_Energy": {
+      "duration_seconds": 1.875,
+      "channels": 162
+    },
+    "Low_Energy": {
+      "duration_seconds": 3.7083,
+      "channels": 162
+    },
+    "Recovery": {
+      "duration_seconds": 4.7083,
+      "channels": 162
+    },
+    "Celebration": {
+      "duration_seconds": 2.875,
+      "channels": 162
+    },
+    "Relaxed": {
+      "duration_seconds": 4.2083,
+      "channels": 162
+    },
+    "Jogging": {
+      "duration_seconds": 0.875,
+      "channels": 162
+    },
+    "Idle_Settle": {
+      "duration_seconds": 18.0417,
+      "channels": 162
+    },
+    "Idle_Observe": {
+      "duration_seconds": 22.0417,
+      "channels": 162
+    },
+    "Idle_Unwind": {
+      "duration_seconds": 20.0417,
+      "channels": 162
+    },
+    "Idle_Neutral": {
+      "duration_seconds": 8.0417,
+      "channels": 162
+    },
+    "Idle_Breathing": {
+      "duration_seconds": 9.375,
+      "channels": 162
+    },
+    "Idle_WeightShift_Left": {
+      "duration_seconds": 6.5417,
+      "channels": 162
+    },
+    "Idle_WeightShift_Right": {
+      "duration_seconds": 6.875,
+      "channels": 162
+    },
+    "Idle_Look_Left": {
+      "duration_seconds": 5.2083,
+      "channels": 162
+    },
+    "Idle_Look_Right": {
+      "duration_seconds": 5.7083,
+      "channels": 162
+    },
+    "Idle_Look_Around": {
+      "duration_seconds": 8.5417,
+      "channels": 162
+    },
+    "Idle_Head_Tilt": {
+      "duration_seconds": 4.7083,
+      "channels": 162
+    },
+    "Idle_Hand_Adjustment": {
+      "duration_seconds": 4.875,
+      "channels": 162
+    },
+    "Idle_Finger_Movement": {
+      "duration_seconds": 4.2083,
+      "channels": 162
+    },
+    "Idle_Wrist_Adjustment": {
+      "duration_seconds": 5.375,
+      "channels": 162
+    },
+    "Idle_Shoulder_Relax": {
+      "duration_seconds": 5.2083,
+      "channels": 162
+    },
+    "Idle_Neck_Stretch": {
+      "duration_seconds": 7.5417,
+      "channels": 162
+    },
+    "Idle_Relaxed": {
+      "duration_seconds": 9.0417,
+      "channels": 162
+    },
+    "Reaction_Food": {
+      "duration_seconds": 2.7083,
+      "channels": 162
+    },
+    "Reaction_Water": {
+      "duration_seconds": 2.875,
+      "channels": 162
+    },
+    "Reaction_Celebration": {
+      "duration_seconds": 3.5417,
+      "channels": 162
+    },
+    "Blink": {
+      "duration_seconds": 5.0,
+      "channels": 2
+    },
+    "Smile_Blink": {
+      "duration_seconds": 5.0,
+      "channels": 2
+    },
+    "Face_Attentive": {
+      "duration_seconds": 27.0,
+      "channels": 4
+    },
+    "Face_Neutral": {
+      "duration_seconds": 28.0,
+      "channels": 3
+    },
+    "Face_Smile": {
+      "duration_seconds": 29.0,
+      "channels": 3
+    },
+    "Face_Serious": {
+      "duration_seconds": 30.0,
+      "channels": 4
+    },
+    "Face_Frustrated": {
+      "duration_seconds": 27.0,
+      "channels": 4
+    },
+    "Face_Tired": {
+      "duration_seconds": 28.0,
+      "channels": 3
+    },
+    "Face_Happy": {
+      "duration_seconds": 29.0,
+      "channels": 3
+    },
+    "Face_Relaxed": {
+      "duration_seconds": 30.0,
+      "channels": 3
+    },
+    "Idle_Smile": {
+      "duration_seconds": 3.5,
+      "channels": 2
+    },
+    "Idle_Blink": {
+      "duration_seconds": 1.5,
+      "channels": 2
+    },
+    "Idle_Double_Blink": {
+      "duration_seconds": 1.5,
+      "channels": 2
+    }
+  }
+}

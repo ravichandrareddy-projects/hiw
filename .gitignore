@@ -47,4 +47,15 @@ Thumbs.db
 # Backups & experiments
 .backup_previous_version/
 hiw-intro/
+*.zip
+Models_male_female/
+
+# Heavy DAZ / Genesis / Blender source files (keep exported .glb & scripts)
+HIW_Genesis9/
+*.blend
+*.blend1
+*.duf
+*.dbz
+*.dsf
+*.fbx
 

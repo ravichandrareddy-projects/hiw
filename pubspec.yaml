@@ -45,6 +45,8 @@ dependencies:
   firebase_core: ^4.15.0
   firebase_analytics: ^12.6.0
   crypto: ^3.0.7
+  thermion_flutter: ^0.8.0
+  vector_math: ^2.4.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -57,21 +59,26 @@ dev_dependencies:
   flutter_launcher_icons: ^0.13.1
   analyzer: ^6.4.1
 
-flutter_icons:
+flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/logo.png"
+  remove_alpha_ios: true
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/
+    - assets/logo.png
+    - assets/tester_codes.txt
+    - assets/pro_coupons.txt
+    - assets/food_nutrition_db.json
+    - assets/avatars/male.glb
+    - assets/avatars/female.glb
     - assets/food_data/
-    - assets/christmas/
-    - assets/sankranti/
-    - assets/new_year/
-    - assets/ml/
+    - assets/christmas/trees.png
+    - assets/sankranti/sankranti_bg.jpg
+    - assets/new_year/new_year_bg.jpg
 
   shaders:
     - shaders/aurora_analysis.frag

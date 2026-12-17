@@ -133,36 +133,108 @@ class AppGate extends StatefulWidget {
   State<AppGate> createState() => _AppGateState();
 }
 
-class _AppGateState extends State<AppGate> {
-  bool _splashDone = false;
+class _AppGateState extends State<AppGate>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _slideController;
+  late final Animation<Offset> _slideAnim;
+
+  Widget? _destination;
+  bool _destinationReady = false;
+  bool _introCompleted = false;
+  bool _slideStarted = false;
+  bool _splashRemoved = false;
 
   @override
   void initState() {
     super.initState();
-    _ensureBootInit();
+
+    _slideController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() => _splashRemoved = true);
+        }
+      });
+
+    _slideAnim = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(-1.2, 0),
+    ).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeInOutCubic),
+    );
+
+    // Resolve the next screen in parallel with the intro.
+    _refreshDestination();
+  }
+
+  @override
+  void dispose() {
+    _slideController.dispose();
+    super.dispose();
+  }
+
+  void _onIntroDone() {
+    if (_introCompleted || !mounted) return;
+    setState(() => _introCompleted = true);
+    _maybeStartSlide();
+  }
+
+  void _maybeStartSlide() {
+    // IMPORTANT: only slide away once the intro animation has finished.
+    // (Previously this skipped the !_introCompleted guard, so the splash
+    // vanished as soon as the destination resolved — killing the animation.)
+    if (_slideStarted || !_introCompleted || _destination == null) return;
+    _slideStarted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _slideController.forward();
+    });
+  }
+
+  Future<void> _refreshDestination() async {
+    try {
+      final screen = await _decide();
+      if (!mounted) return;
+      setState(() {
+        _destination = screen;
+        _destinationReady = true;
+      });
+      _maybeStartSlide();
+    } catch (error, stack) {
+      debugPrint('AppGate: destination resolve failed: $error');
+      debugPrintStack(stackTrace: stack);
+      if (!mounted) return;
+      setState(() {
+        _destination = AuthWelcome(onDone: _refreshDestination);
+        _destinationReady = true;
+      });
+      _maybeStartSlide();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_splashDone) {
-      return SplashScreen(
-        onDone: () {
-          if (mounted) setState(() => _splashDone = true);
-        },
-      );
-    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Destination built behind the intro so there is never a blank frame.
+        if (_destinationReady && _destination != null)
+          Positioned.fill(child: _destination!),
 
-    return FutureBuilder<Widget>(
-      future: _decide(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return Scaffold(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            body: const SizedBox.shrink(),
-          );
-        }
-        return snapshot.data!;
-      },
+        // Intro screen — slides off to the left when finished.
+        if (!_splashRemoved)
+          SlideTransition(
+            position: _slideAnim,
+            child: SplashScreen(
+              key: const ValueKey('hiw-splash'),
+              onDone: _onIntroDone,
+            ),
+          ),
+
+        // Solid black until the first frame is ready.
+        if (!_destinationReady && _splashRemoved)
+          const ColoredBox(color: Colors.black),
+      ],
     );
   }
 
@@ -172,7 +244,7 @@ class _AppGateState extends State<AppGate> {
     final verified = await AppState.isTesterVerified();
     if (!verified) {
       return TesterCodeScreen(
-        onVerified: () => setState(() {}),
+        onVerified: _refreshDestination,
       );
     }
 
@@ -180,7 +252,7 @@ class _AppGateState extends State<AppGate> {
     final loggedIn = await AppState.isLoggedIn();
     if (!loggedIn) {
       return AuthWelcome(
-        onDone: () => setState(() {}),
+        onDone: _refreshDestination,
       );
     }
 
@@ -188,7 +260,7 @@ class _AppGateState extends State<AppGate> {
     final onboarded = await AppState.onboardingV1Done();
     if (!onboarded) {
       return OnboardingFlow(
-        onDone: () => setState(() {}),
+        onDone: _refreshDestination,
       );
     }
 
@@ -460,13 +532,14 @@ class _MainShellState extends State<MainShell> {
       )),
       _wrapWithEvent(Padding(
           padding: EdgeInsets.only(top: 48.h), child: const HistoryScreen())),
-      _wrapWithEvent(Padding(
-          padding: EdgeInsets.only(top: 48.h),
-          child: AvatarScreen(
-            healthPercent: avatarHealth,
-            energyPercent: avatarEnergy,
-            staminaPercent: avatarStamina,
-          ))),
+      // 🌌 Living Avatar: full-screen immersive tab (no top padding, paused
+      // whenever another tab is showing so Filament costs no GPU/battery).
+      _wrapWithEvent(AvatarScreen(
+        healthPercent: avatarHealth,
+        energyPercent: avatarEnergy,
+        staminaPercent: avatarStamina,
+        isActive: _currentIndex == 4,
+      )),
     ];
 
     return ListenableBuilder(
@@ -500,9 +573,9 @@ class _MainShellState extends State<MainShell> {
                   ),
                 ),
 
-                // 🧊 PREMIUM "HIW" HEADER (hidden on scanner tab —
-                // the camera has its own Scan/Text chrome there)
-                if (_currentIndex != 2)
+                // 🧊 PREMIUM "HIW" HEADER (hidden on scanner + avatar tabs —
+                // the camera / 3D stage have their own chrome there)
+                if (_currentIndex != 2 && _currentIndex != 4)
                   SafeArea(
                     child: Align(
                       alignment: Alignment.topCenter,

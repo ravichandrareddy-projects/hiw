@@ -69,6 +69,14 @@ class AvatarStore extends ChangeNotifier {
   // -------------------------
   AvatarHive get avatar => _avatarBox.get(_avatarKey)!;
 
+  // Reactions are visual events. Only the reward methods below change scores.
+  String? _pendingReaction;
+  String? takeReaction() {
+    final value = _pendingReaction;
+    _pendingReaction = null;
+    return value;
+  }
+
   int get weeklyJunkCount =>
       _metaBox.get(_weeklyJunkKey, defaultValue: 0) as int;
 
@@ -115,6 +123,7 @@ class AvatarStore extends ChangeNotifier {
       _metaBox.put(_weeklyJunkKey, weeklyJunkCount + 1);
     }
     
+    _pendingReaction = 'Reaction_Food';
     // 🔔 NOTIFY UI
     notifyListeners(); 
   }
@@ -135,6 +144,7 @@ class AvatarStore extends ChangeNotifier {
     final a = avatar;
     a.stamina = updated;
     a.save();
+    _pendingReaction = 'Reaction_Water';
 
     // 🔔 NOTIFY UI
     notifyListeners();

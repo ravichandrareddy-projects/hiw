@@ -1,0 +1,638 @@
+{
+  "glb_bytes": 19030768,
+  "triangles": 52200,
+  "primitives": 11,
+  "materials": 10,
+  "joints": 54,
+  "meshes": {
+    "Adam Body": {
+      "morphs": [
+        "Smile",
+        "Blink_Left",
+        "Blink_Right",
+        "Eyes_Closed",
+        "Tired",
+        "Relaxed",
+        "Happy",
+        "Brow_Raise",
+        "Body_Weight",
+        "Muscle_Mass",
+        "Shoulder_Width",
+        "Arm_Size",
+        "Leg_Size",
+        "Chest_Size",
+        "Serious",
+        "Frustrated",
+        "Surprise",
+        "Acknowledge",
+        "Squint"
+      ],
+      "triangles": 17256
+    },
+    "Adam Brows": {
+      "morphs": [
+        "Blink_Left",
+        "Blink_Right",
+        "Eyes_Closed",
+        "Tired",
+        "Brow_Raise",
+        "Body_Weight",
+        "Serious",
+        "Frustrated",
+        "Surprise",
+        "Acknowledge",
+        "Squint"
+      ],
+      "triangles": 192
+    },
+    "Adam Crown strands": {
+      "morphs": [
+        "Body_Weight",
+        "Muscle_Mass"
+      ],
+      "triangles": 11314
+    },
+    "Adam Eyes": {
+      "morphs": [
+        "Body_Weight",
+        "Look_Left",
+        "Look_Right",
+        "Look_Up",
+        "Look_Down"
+      ],
+      "triangles": 2040
+    },
+    "Adam Hair": {
+      "morphs": [
+        "Body_Weight",
+        "Muscle_Mass"
+      ],
+      "triangles": 3678
+    },
+    "Adam Joggers": {
+      "morphs": [
+        "Body_Weight",
+        "Muscle_Mass",
+        "Waist_Size",
+        "Shoulder_Width",
+        "Arm_Size",
+        "Leg_Size",
+        "Chest_Size"
+      ],
+      "triangles": 1712
+    },
+    "Adam Lashes": {
+      "morphs": [
+        "Blink_Left",
+        "Blink_Right",
+        "Eyes_Closed",
+        "Tired",
+        "Relaxed",
+        "Happy",
+        "Body_Weight",
+        "Smile",
+        "Serious",
+        "Frustrated",
+        "Surprise",
+        "Acknowledge",
+        "Squint"
+      ],
+      "triangles": 368
+    },
+    "Adam Teeth": {
+      "morphs": [
+        "Body_Weight"
+      ],
+      "triangles": 7120
+    },
+    "Adam Trainers": {
+      "morphs": [
+        "Body_Weight",
+        "Muscle_Mass",
+        "Leg_Size"
+      ],
+      "triangles": 3064
+    },
+    "Adam Training Tee": {
+      "morphs": [
+        "Body_Weight",
+        "Muscle_Mass",
+        "Waist_Size",
+        "Shoulder_Width",
+        "Arm_Size",
+        "Leg_Size",
+        "Chest_Size"
+      ],
+      "triangles": 5456
+    }
+  },
+  "textures": {
+    "Adam Skin Detail.002": {
+      "width": 1024,
+      "height": 1024,
+      "embedded_bytes": 1241237
+    },
+    "Adam Portrait color": {
+      "width": 2048,
+      "height": 2048,
+      "embedded_bytes": 3947771
+    },
+    "Adam Skin roughness": {
+      "width": 1024,
+      "height": 1024,
+      "embedded_bytes": 382786
+    },
+    "eyebrow001": {
+      "width": 512,
+      "height": 512,
+      "embedded_bytes": 89619
+    },
+    "brown_eye": {
+      "width": 1024,
+      "height": 1024,
+      "embedded_bytes": 610817
+    },
+    "short01_diffuse": {
+      "width": 2048,
+      "height": 2048,
+      "embedded_bytes": 3260697
+    },
+    "male_casualsuit06_normal": {
+      "width": 1024,
+      "height": 1024,
+      "embedded_bytes": 746370
+    },
+    "Adam Kit Albedo.006": {
+      "width": 1024,
+      "height": 1024,
+      "embedded_bytes": 183064
+    },
+    "eyelashes01": {
+      "width": 512,
+      "height": 512,
+      "embedded_bytes": 91600
+    },
+    "shoes05_diffuse": {
+      "width": 1024,
+      "height": 1024,
+      "embedded_bytes": 1291907
+    }
+  },
+  "animations": {
+    "Idle": {
+      "duration_seconds": 4.0417,
+      "channels": 162
+    },
+    "Breathing": {
+      "duration_seconds": 4.5417,
+      "channels": 162
+    },
+    "Walking": {
+      "duration_seconds": 1.2083,
+      "channels": 162
+    },
+    "Stretching": {
+      "duration_seconds": 4.875,
+      "channels": 162
+    },
+    "High_Energy": {
+      "duration_seconds": 1.875,
+      "channels": 162
+    },
+    "Low_Energy": {
+      "duration_seconds": 3.7083,
+      "channels": 162
+    },
+    "Recovery": {
+      "duration_seconds": 4.7083,
+      "channels": 162
+    },
+    "Celebration": {
+      "duration_seconds": 2.875,
+      "channels": 162
+    },
+    "Relaxed": {
+      "duration_seconds": 4.2083,
+      "channels": 162
+    },
+    "Jogging": {
+      "duration_seconds": 0.8333,
+      "channels": 162
+    },
+    "Idle_Settle": {
+      "duration_seconds": 18.0417,
+      "channels": 162
+    },
+    "Idle_Observe": {
+      "duration_seconds": 22.0417,
+      "channels": 162
+    },
+    "Idle_Unwind": {
+      "duration_seconds": 20.0417,
+      "channels": 162
+    },
+    "Blink": {
+      "duration_seconds": 5.0,
+      "channels": 3
+    },
+    "Smile_Blink": {
+      "duration_seconds": 5.0,
+      "channels": 3
+    },
+    "Face_Attentive": {
+      "duration_seconds": 27.0,
+      "channels": 4
+    },
+    "Face_Neutral": {
+      "duration_seconds": 28.0,
+      "channels": 4
+    },
+    "Face_Smile": {
+      "duration_seconds": 29.0,
+      "channels": 4
+    },
+    "Face_Serious": {
+      "duration_seconds": 30.0,
+      "channels": 4
+    },
+    "Face_Frustrated": {
+      "duration_seconds": 27.0,
+      "channels": 4
+    },
+    "Face_Tired": {
+      "duration_seconds": 28.0,
+      "channels": 4
+    },
+    "Face_Happy": {
+      "duration_seconds": 29.0,
+      "channels": 4
+    },
+    "Face_Relaxed": {
+      "duration_seconds": 30.0,
+      "channels": 4
+    }
+  },
+  "morph_targets": [
+    "Acknowledge",
+    "Arm_Size",
+    "Blink_Left",
+    "Blink_Right",
+    "Body_Weight",
+    "Brow_Raise",
+    "Chest_Size",
+    "Eyes_Closed",
+    "Frustrated",
+    "Happy",
+    "Leg_Size",
+    "Look_Down",
+    "Look_Left",
+    "Look_Right",
+    "Look_Up",
+    "Muscle_Mass",
+    "Relaxed",
+    "Serious",
+    "Shoulder_Width",
+    "Smile",
+    "Squint",
+    "Surprise",
+    "Tired",
+    "Waist_Size"
+  ],
+  "extensions_used": [
+    "KHR_materials_specular"
+  ],
+  "sha256": "b0f2cceca43e1641a1358b67742213b800a5d2dddca1324043f3c91409e43de1",
+  "version_1": {
+    "triangles": 39018,
+    "joints": 53,
+    "glb_bytes": 11881204,
+    "animations": {
+      "Idle": {
+        "duration_seconds": 4.0417,
+        "channels": 159
+      },
+      "Breathing": {
+        "duration_seconds": 4.5417,
+        "channels": 159
+      },
+      "Walking": {
+        "duration_seconds": 1.2083,
+        "channels": 159
+      },
+      "Stretching": {
+        "duration_seconds": 4.875,
+        "channels": 159
+      },
+      "High_Energy": {
+        "duration_seconds": 1.875,
+        "channels": 159
+      },
+      "Low_Energy": {
+        "duration_seconds": 3.7083,
+        "channels": 159
+      },
+      "Recovery": {
+        "duration_seconds": 4.7083,
+        "channels": 159
+      },
+      "Celebration": {
+        "duration_seconds": 2.875,
+        "channels": 159
+      },
+      "Relaxed": {
+        "duration_seconds": 4.2083,
+        "channels": 159
+      },
+      "Jogging": {
+        "duration_seconds": 0.8333,
+        "channels": 159
+      },
+      "Blink": {
+        "duration_seconds": 5.0,
+        "channels": 3
+      },
+      "Smile_Blink": {
+        "duration_seconds": 5.0,
+        "channels": 3
+      }
+    }
+  },
+  "unweighted_vertices": 0,
+  "performances": {
+    "Attentive": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          380,
+          365
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          372,
+          366
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Neutral": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          379,
+          365
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          372,
+          366
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Smile": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          349,
+          335
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          342,
+          338
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Serious": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          342,
+          313
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          339,
+          316
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Frustrated": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          310,
+          276
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          312,
+          280
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Tired": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          305,
+          301
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          166,
+          163
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Happy": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          340,
+          324
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          334,
+          328
+        ],
+        "rays_reaching_teeth": 0
+      }
+    },
+    "Relaxed": {
+      "open": {
+        "eye_rays_reaching_surface": [
+          375,
+          369
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "blink": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "reopened": {
+        "eye_rays_reaching_surface": [
+          348,
+          330
+        ],
+        "rays_reaching_teeth": 0
+      },
+      "expression": {
+        "eye_rays_reaching_surface": [
+          0,
+          0
+        ],
+        "rays_reaching_teeth": 0
+      }
+    }
+  },
+  "frame_checks": {
+    "Idle_Settle": {
+      "frames": 433,
+      "duration_s": 18.0,
+      "max_foot_drift_mm": 0.21,
+      "max_hand_trouser_intersections": 0,
+      "finger_rotation_range_deg": 8.558,
+      "hair_rotation_range_deg": 2.029,
+      "left_hand_travel_mm": 32.46,
+      "head_travel_mm": 12.91,
+      "maximum_loop_endpoint_distance_mm": 0.0
+    },
+    "Idle_Observe": {
+      "frames": 529,
+      "duration_s": 22.0,
+      "max_foot_drift_mm": 0.36,
+      "max_hand_trouser_intersections": 0,
+      "finger_rotation_range_deg": 8.566,
+      "hair_rotation_range_deg": 2.172,
+      "left_hand_travel_mm": 38.46,
+      "head_travel_mm": 12.01,
+      "maximum_loop_endpoint_distance_mm": 0.0
+    },
+    "Idle_Unwind": {
+      "frames": 481,
+      "duration_s": 20.0,
+      "max_foot_drift_mm": 0.34,
+      "max_hand_trouser_intersections": 0,
+      "finger_rotation_range_deg": 8.593,
+      "hair_rotation_range_deg": 2.042,
+      "left_hand_travel_mm": 44.48,
+      "head_travel_mm": 12.32,
+      "maximum_loop_endpoint_distance_mm": 0.0
+    }
+  }
+}
