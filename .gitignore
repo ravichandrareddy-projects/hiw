@@ -50,6 +50,11 @@ hiw-intro/
 *.zip
 Models_male_female/
 
+# Generated 3.5M SQLite FTS4 binary (186 MB — exceeds GitHub 100 MB regular limit;
+# rebuild with tools/build_food_index_35m.py or attach via Git LFS / Releases)
+assets/food_data/hiw_food_index_35m.db.gz
+assets/food_data/_tmp_hiw_food_index_35m.db
+
 # Heavy DAZ / Genesis / Blender source files (keep exported .glb & scripts)
 HIW_Genesis9/
 *.blend

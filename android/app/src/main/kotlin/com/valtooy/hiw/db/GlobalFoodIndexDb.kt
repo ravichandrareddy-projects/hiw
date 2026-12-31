@@ -1,0 +1,253 @@
+package com.valtooy.hiw.db
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.zip.GZIPInputStream
+import kotlin.math.roundToInt
+
+/**
+ * Disk-based, read-only SQLite FTS4 reader for the 3.5M AllMain5 global food database.
+ *
+ * Low-end guarantees (3-4 GB RAM devices):
+ * - NEVER extracts or loads millions of rows into RAM when the widget starts.
+ * - Extracts lazily from flutter_assets/assets/food_data/hiw_food_index_35m.db.gz
+ *   using atomic temp-file swap + free-space check.
+ * - Opens SQLiteDatabase.OPEN_READONLY and queries via external-content FTS4 (< 50 ms typical).
+ * - Exposes genuine vs AI-estimate status (`isEstimated`) transparently.
+ */
+class GlobalFoodIndexDb private constructor(private val appContext: Context) {
+
+    data class GlobalFoodRow(
+        val id: Long,
+        val name: String,
+        val country: String,
+        val kcalPer100g: Double,
+        val carbsPer100g: Double,
+        val proteinPer100g: Double,
+        val fatsPer100g: Double,
+        val fiberPer100g: Double,
+        val servingWeightG: Int,
+        val isEstimated: Boolean,
+        val isRegional: Boolean,
+        val diet: Int
+    ) {
+        fun toMap(tier: String): Map<String, Any?> = mapOf(
+            "id" to "g_$id",
+            "name" to name,
+            "country" to country,
+            "caloriesPer100g" to kcalPer100g.roundToInt(),
+            "carbsPer100g" to carbsPer100g,
+            "proteinPer100g" to proteinPer100g,
+            "fatsPer100g" to fatsPer100g,
+            "fiberPer100g" to fiberPer100g,
+            "servingWeightG" to servingWeightG,
+            "isEstimated" to isEstimated,
+            "isRegional" to isRegional,
+            "diet" to when (diet) {
+                1 -> "Veg"
+                2 -> "Non-Veg"
+                else -> "Standard"
+            },
+            "tier" to tier
+        )
+    }
+
+    companion object {
+        private const val ASSET_GZ = "flutter_assets/assets/food_data/hiw_food_index_35m.db.gz"
+        private const val DIR_NAME = "food_index"
+        private const val DB_FILE_NAME = "hiw_food_index_35m.db"
+        private const val TMP_FILE_NAME = "hiw_food_index_35m.db.tmp"
+        private const val MIN_FREE_BYTES = 600L * 1024L * 1024L // actual DB ~477 MB + safety headroom
+
+        @Volatile
+        private var instance: GlobalFoodIndexDb? = null
+
+        fun get(context: Context): GlobalFoodIndexDb {
+            return instance ?: synchronized(this) {
+                instance ?: GlobalFoodIndexDb(context.applicationContext).also { instance = it }
+            }
+        }
+    }
+
+    private val extractExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var readDb: SQLiteDatabase? = null
+    @Volatile private var extracting = false
+    @Volatile private var lastError: String? = null
+
+    private fun dbFile(): File {
+        val dir = File(appContext.filesDir, DIR_NAME)
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, DB_FILE_NAME)
+    }
+
+    fun isExtracted(): Boolean {
+        val f = dbFile()
+        return f.exists() && f.length() > 1_000_000L
+    }
+
+    fun status(): Map<String, Any?> {
+        val f = dbFile()
+        val ready = openIfReady() != null
+        val rowCount = if (ready) {
+            try {
+                readDb?.rawQuery("SELECT v FROM meta WHERE k='total_rows' LIMIT 1", null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0).toIntOrNull() ?: 0 else 0
+                } ?: 0
+            } catch (_: Throwable) {
+                0
+            }
+        } else {
+            0
+        }
+        return mapOf(
+            "ready" to ready,
+            "extracting" to extracting,
+            "dbBytes" to if (f.exists()) f.length() else 0L,
+            "totalRows" to rowCount,
+            "engine" to "sqlite-fts4-unicode61",
+            "lastError" to lastError
+        )
+    }
+
+    /**
+     * Triggers lazy background extraction (safe to call multiple times).
+     * Never call this from the widget render path.
+     */
+    fun ensureExtractedAsync(onDone: ((Boolean, String?) -> Unit)? = null) {
+        if (isExtracted()) {
+            val ok = openIfReady() != null
+            onDone?.invoke(ok, lastError)
+            return
+        }
+        if (extracting) {
+            onDone?.invoke(false, "Already extracting index…")
+            return
+        }
+        extracting = true
+        lastError = null
+        extractExecutor.execute {
+            val ok = extractBlocking()
+            extracting = false
+            onDone?.invoke(ok, lastError)
+        }
+    }
+
+    private fun extractBlocking(): Boolean {
+        val target = dbFile()
+        if (isExtracted()) return openIfReady() != null
+        val freeBytes = target.parentFile?.usableSpace ?: 0L
+        if (freeBytes in 1 until MIN_FREE_BYTES) {
+            lastError = "Low storage: need ~450 MB free to unpack the 3.5M global food index."
+            return false
+        }
+        val tmp = File(target.parentFile, TMP_FILE_NAME)
+        return try {
+            appContext.assets.open(ASSET_GZ).use { rawIn ->
+                GZIPInputStream(rawIn, 64 * 1024).use { gzIn ->
+                    FileOutputStream(tmp).use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = gzIn.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                        }
+                        out.flush()
+                        try {
+                            out.fd.sync()
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+            }
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
+            }
+            openIfReady() != null
+        } catch (e: Throwable) {
+            tmp.delete()
+            lastError = e.message ?: "Global index asset unavailable."
+            false
+        }
+    }
+
+    @Synchronized
+    private fun openIfReady(): SQLiteDatabase? {
+        readDb?.let {
+            if (it.isOpen) return it
+        }
+        val f = dbFile()
+        if (!f.exists() || f.length() < 1_000_000L) return null
+        return try {
+            SQLiteDatabase.openDatabase(f.absolutePath, null, SQLiteDatabase.OPEN_READONLY).also {
+                readDb = it
+            }
+        } catch (e: Throwable) {
+            lastError = e.message
+            null
+        }
+    }
+
+    /**
+     * Indexed FTS4 prefix search across up to 3.5M foods directly off flash storage.
+     * Prioritizes genuine + regional (India) matches.
+     */
+    fun search(query: String, limit: Int = 20): List<GlobalFoodRow> {
+        val db = openIfReady() ?: return emptyList()
+        val ftsQuery = buildFtsQuery(query) ?: return emptyList()
+        val safeLimit = limit.coerceIn(1, 50)
+        val out = mutableListOf<GlobalFoodRow>()
+        val sql = """
+            SELECT f.id, f.name, c.name, f.kcal, f.carbs, f.protein, f.fats, f.fiber,
+                   COALESCE(f.serving_g, 100), f.is_est, f.is_regional, f.diet
+            FROM foods_fts
+            JOIN foods f ON f.id = foods_fts.rowid
+            JOIN countries c ON c.id = f.country_id
+            WHERE foods_fts MATCH ?
+            ORDER BY f.is_regional DESC, f.is_est ASC, LENGTH(f.name) ASC
+            LIMIT ?
+        """.trimIndent()
+        try {
+            db.rawQuery(sql, arrayOf(ftsQuery, safeLimit.toString())).use { c ->
+                while (c.moveToNext()) {
+                    out.add(
+                        GlobalFoodRow(
+                            id = c.getLong(0),
+                            name = c.getString(1),
+                            country = c.getString(2),
+                            kcalPer100g = c.getDouble(3),
+                            carbsPer100g = c.getDouble(4),
+                            proteinPer100g = c.getDouble(5),
+                            fatsPer100g = c.getDouble(6),
+                            fiberPer100g = c.getDouble(7),
+                            servingWeightG = c.getInt(8).coerceAtLeast(1),
+                            isEstimated = c.getInt(9) == 1,
+                            isRegional = c.getInt(10) == 1,
+                            diet = c.getInt(11)
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            return emptyList()
+        }
+        return out
+    }
+
+    private fun buildFtsQuery(raw: String): String? {
+        val tokens = raw
+            .lowercase(Locale.ENGLISH)
+            .replace(Regex("""[^a-z0-9\s]"""), " ")
+            .trim()
+            .split(Regex("""\s+"""))
+            .filter { it.length >= 2 }
+            .take(5)
+        if (tokens.isEmpty()) return null
+        // FTS4 prefix query: "chicken* biryani*"
+        return tokens.joinToString(" ") { "$it*" }
+    }
+}

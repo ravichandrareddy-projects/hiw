@@ -1,31 +1,35 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- ✅ CAMERA PERMISSION -->
+    <!-- Network & Camera -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- 📍 LOCATION PERMISSION (Food Index Regional Discovery only) -->
+
+    <!-- Location (Food Index Regional Discovery only) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- (Optional) Storage permission if saving photos later -->
-    <!-- <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" /> -->
+    <!-- Voice logging (on-device English STT, user-started only) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
 
-    <!-- 🔔 NOTIFICATION PERMISSIONS -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Notifications & Haptics -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.INTERNET" /> <!-- 🌐 REQUIRED FOR RELEASE BUILD -->
-    <uses-permission android:name="android.permission.VIBRATE" /> <!-- 📳 HAPTIC FEEDBACK -->
-
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:label="HIW"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false">
@@ -50,37 +54,70 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- ☁️ Supabase OAuth & Password Recovery Deep Links -->
+            <!-- Supabase OAuth & Password Recovery Deep Links (flavor-isolated) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="io.supabase.hiw" android:host="login-callback" />
+                <data android:scheme="${authScheme}" android:host="login-callback" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="io.supabase.hiw" android:host="reset-callback" />
+                <data android:scheme="${authScheme}" android:host="reset-callback" />
             </intent-filter>
         </activity>
+
+        <!-- Lightweight pure-Kotlin recorder & review activity (zero Flutter VM overhead) -->
+        <activity
+            android:name=".voice.VoiceCaptureActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/VoiceCaptureTheme"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- User-triggered microphone foreground service (never runs idle) -->
+        <service
+            android:name=".voice.VoiceForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- 4x2 Resizable home-screen widget (isolated per flavor via packageName) -->
+        <receiver
+            android:name=".widget.HiwWidgetProvider"
+            android:exported="true"
+            android:label="${widgetLabel}">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hiw_widget_info" />
+        </receiver>
 
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-            
+
         <!-- Boot receiver for scheduled notifications -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
 
-        <!-- 📷 FileProvider for sharing captured images to Google Lens -->
+        <!-- FileProvider for sharing captured images (flavor-isolated via applicationId) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -92,11 +129,14 @@
         </provider>
     </application>
 
-    <!-- Required by Flutter (don’t change) -->
     <queries>
         <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <!-- Required on Android 11+ to discover on-device SpeechRecognizer services -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
         <!-- Google Lens / Google Search app -->
         <package android:name="com.google.android.googlequicksearchbox" />

@@ -1,15 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import '../config/ai_config.dart';
+import '../config/ai_config_template.dart';
 
 /// Dedicated service for mood check interactions with empathetic responses using Gemini API
 class MoodService {
   /// Ask mood check question with empathetic, supportive responses
   static Future<String> askMoodCheck(String userMessage) async {
-    const apiKey = AIConfig.geminiApiKey;
-
-    if (apiKey.isEmpty) {
+    if (!AIConfig.hasGeminiKey) {
       return "⚠️ ${AIConfig.missingKeyHint}";
     }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HIWT</string>
+    <string name="hiw_widget_label">HIWT</string>
+    <string name="hiw_widget_description">HIWT testing widget for offline English voice capture, drafts, and quick water</string>
+    <string name="hiw_voice_channel_name">HIWT Voice Logging</string>
+    <string name="hiw_voice_notif_title">HIWT listening…</string>
+</resources>

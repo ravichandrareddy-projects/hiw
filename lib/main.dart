@@ -30,6 +30,10 @@ import 'hive/hive_init.dart';
 import 'core/nutrition_store.dart';
 import 'avatar/avatar_store.dart';
 import 'core/app_state.dart';
+import 'config/app_flavor.dart';
+import 'core/local_log_store.dart';
+import 'core/history_store.dart';
+import 'core/water_store.dart';
 import 'core/auth_service.dart'; // ☁️ Supabase swap (no-op unconfigured)
 import 'core/tester_gate.dart';
 import 'services/analytics_service.dart'; // 📊 Firebase-ready stub
@@ -70,13 +74,17 @@ Future<void> _runBootInit() async {
   // Hive must open before NutritionStore; all other services init in parallel.
   final hiveChain = () async {
     try {
+      await LocalLogStore().syncNativeFlavor();
       await initHive();
       NutritionStore(); // force restore calories BEFORE MainShell builds
+      // Non-destructive one-time legacy Hive -> SQLite migration (unknown macros kept null).
+      unawaited(_migrateLegacyToSqlite());
     } catch (_) {}
     try {
       await FoodNutritionDatabase().init();
-      // 🌍 Background-load full 1M+ 41-country index off UI thread
-      unawaited(FoodNutritionDatabase().loadAllCategories());
+      // Low-end optimization: do NOT eagerly decompress 41 country .tsv.gz
+      // tables at boot. Lazy disk FTS4 3.5M global index runs in background.
+      unawaited(LocalLogStore().ensureGlobalIndex());
     } catch (_) {}
   }();
 
@@ -85,9 +93,51 @@ Future<void> _runBootInit() async {
     NotificationService().init().catchError((_) {}),
     VersionService.incrementVersion().catchError((_) => 0),
     AuroraShaderService.preload().catchError((_) {}),
-    ensureSupabaseAuth().catchError((_) {}),
-    AnalyticsService().init().catchError((_) {}),
+    if (!AppFlavor.localOnly) ensureSupabaseAuth().catchError((_) {}),
+    if (!AppFlavor.localOnly) AnalyticsService().init().catchError((_) {}),
   ]);
+}
+
+Future<void> _migrateLegacyToSqlite() async {
+  try {
+    final hist = HistoryStore().allEntries;
+    final legacyMeals = <Map<String, dynamic>>[];
+    for (var i = 0; i < hist.length; i++) {
+      final f = hist[i].food;
+      legacyMeals.add({
+        'opId': 'legacy_hist_${i}_${f.time.millisecondsSinceEpoch}',
+        'name': f.name,
+        'calories': f.calories,
+        'mealType': f.mealType.name,
+        'localDate': LocalLogStore.todayKey(f.time),
+        'loggedAtUtc': f.time.toUtc().toIso8601String(),
+        // Unknown historical macros remain null — never invented as 0 (PRD §7).
+      });
+    }
+    final legacyWaters = <Map<String, dynamic>>[];
+    final ws = WaterStore();
+    await ws.init();
+    if (ws.waterTicks > 0) {
+      legacyWaters.add({
+        'opId': 'legacy_water_${LocalLogStore.todayKey()}',
+        'localDate': LocalLogStore.todayKey(),
+        'volumeMl': ws.waterTicks * 250,
+      });
+    }
+    if (legacyMeals.isNotEmpty || legacyWaters.isNotEmpty) {
+      await LocalLogStore().migrateLegacyRecords(
+        meals: legacyMeals,
+        waters: legacyWaters,
+      );
+    }
+    // Sync personalized targets into SQLite widget snapshot.
+    final ns = NutritionStore();
+    await LocalLogStore().setTargets(
+      targetKcal: ns.dailyTargetCalories > 0 ? ns.dailyTargetCalories : null,
+      targetProteinG: ns.proteinTargetG > 0 ? ns.proteinTargetG : null,
+      targetWaterMl: ns.hydrationTargetMl > 0 ? ns.hydrationTargetMl : null,
+    );
+  } catch (_) {}
 }
 
 class HIWApp extends StatelessWidget {
@@ -103,7 +153,9 @@ class HIWApp extends StatelessWidget {
           minTextAdapt: true,
           builder: (context, child) {
             return MaterialApp(
-              title: 'HIW – Health Is Wealth',
+              title: AppFlavor.isTestFlavor
+                  ? 'HIWT – Testing'
+                  : 'HIW – Health Is Wealth',
               debugShowCheckedModeBanner: false,
               theme: themeManager.currentThemeData, // 🔥 Uses Overrides
               builder: (context, appChild) {
@@ -240,12 +292,14 @@ class _AppGateState extends State<AppGate>
 
   Future<Widget> _decide() async {
     await _ensureBootInit();
-    // 1️⃣ Tester-verified check (Activation / Dev Code only)
-    final verified = await AppState.isTesterVerified();
-    if (!verified) {
-      return TesterCodeScreen(
-        onVerified: _refreshDestination,
-      );
+    // 1️⃣ Tester-verified check — HIW-T ONLY. Production HIW has NO activation gate.
+    if (AppFlavor.isTestFlavor) {
+      final verified = await AppState.isTesterVerified();
+      if (!verified) {
+        return TesterCodeScreen(
+          onVerified: _refreshDestination,
+        );
+      }
     }
 
     // 2️⃣ Mandatory login (no skip) — Supabase plugs in at the end.
@@ -606,7 +660,7 @@ class _MainShellState extends State<MainShell> {
                         ],
                       ),
                       child: Text(
-                        'HIW',
+                        AppFlavor.displayName,
                         style: TextStyle(
                           fontSize: 12.sp,
                           letterSpacing: 3.w,

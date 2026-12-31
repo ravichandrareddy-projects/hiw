@@ -11,6 +11,7 @@ import '../core/food_result.dart';
 import '../core/food_search_service.dart';
 import '../themes/hiw_theme.dart';
 import '../widgets/hiw_card.dart';
+import '../widgets/voice_draft_sheet.dart';
 import 'food_result_screen.dart';
 
 class FoodTextSearchScreen extends StatefulWidget {
@@ -303,7 +304,15 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                         prefixIcon: Icon(Icons.search_rounded,
                             color: t.mutedColor),
                         suffixIcon: _ctrl.text.isEmpty
-                            ? null
+                            ? IconButton(
+                                tooltip: 'Log by voice (English offline)',
+                                icon: Icon(Icons.mic_rounded,
+                                    color: t.accentColor),
+                                onPressed: () => showVoiceDraftSheet(
+                                  context,
+                                  source: 'search_voice',
+                                ),
+                              )
                             : IconButton(
                                 icon: Icon(Icons.close_rounded,
                                     color: t.mutedColor),

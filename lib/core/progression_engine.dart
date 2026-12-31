@@ -188,6 +188,16 @@ class ProgressionEngine extends ChangeNotifier {
     return newLevel > prevLevel;
   }
 
+  /// Reverse previously awarded XP when an operation is undone.
+  Future<void> reverseXP(int amount) async {
+    await init();
+    if (amount <= 0) return;
+    _totalXP = (_totalXP - amount).clamp(0, 1 << 30);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_totalXPKey, _totalXP);
+    notifyListeners();
+  }
+
   List<Achievement> get achievements {
     final curLevel = levelModel.level;
     final total = _totalXP;

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import '../config/ai_config.dart';
+import '../config/ai_config_template.dart';
 
 class GeminiService {
   static const String _defaultSystemPrompt =
@@ -16,8 +16,7 @@ class GeminiService {
   /// Send prompt to Gemini API for Foodity chat answers
   static Future<String> ask(String question,
       {String? customSystemPrompt}) async {
-    const apiKey = AIConfig.geminiApiKey;
-    if (apiKey.isEmpty) {
+    if (!AIConfig.hasGeminiKey) {
       return "⚠️ ${AIConfig.missingKeyHint}";
     }
 

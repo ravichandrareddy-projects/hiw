@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import '../config/app_flavor.dart';
 import '../config/backend_config.dart';
 
 class AuthUser {
@@ -232,7 +233,7 @@ class SupabaseAuthProvider implements AuthProvider {
     try {
       final launched = await _client.auth.signInWithOAuth(
         sb.OAuthProvider.google,
-        redirectTo: 'io.supabase.hiw://login-callback',
+        redirectTo: '${AppFlavor.authRedirectScheme}://login-callback',
       );
       if (!launched) {
         throw AuthException('Could not launch Google Sign-In.');
@@ -251,7 +252,7 @@ class SupabaseAuthProvider implements AuthProvider {
     try {
       await _client.auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
-        redirectTo: 'io.supabase.hiw://reset-callback',
+        redirectTo: '${AppFlavor.authRedirectScheme}://reset-callback',
       );
     } catch (e) {
       _wrap(e);

@@ -2,7 +2,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/app_state.dart';
+import '../config/app_flavor.dart';
 import '../core/nutrition_store.dart';
+import 'dev/hiwt_developer_center_screen.dart';
 import 'reminders_screen.dart';
 import 'profile_edit_screen.dart';
 import 'paywall_screen.dart';
@@ -274,6 +276,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               if (mounted) setState(() {});
                             },
                           ),
+
+                          // HIWT Developer Center (strictly excluded from production HIW)
+                          if (AppFlavor.isTestFlavor) ...[
+                            SizedBox(height: 12.h),
+                            _buildTile(
+                              context,
+                              icon: Icons.science_rounded,
+                              color: Colors.amber,
+                              title: 'HIWT Developer Center',
+                              subtitle:
+                                  'Voice Lab, Food DB, Widget Inspector & Benchmarks',
+                              isDark: isDark,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const HiwtDeveloperCenterScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
 
                           // ⏱️ INTRO TIMING (tester-only test setting 1-10s)
                           FutureBuilder<bool>(

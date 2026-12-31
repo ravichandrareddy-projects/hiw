@@ -1,0 +1,14 @@
+{
+  "version": "3.5m-allmain5-v1",
+  "source_zip": "Global-Food-Nutrition-Database-3.5M-AllMain5.zip",
+  "total_rows": 3499998,
+  "genuine_rows": 1993352,
+  "estimated_rows": 1506646,
+  "micro_rows": 3023950,
+  "countries": 242,
+  "raw_db_bytes": 500498432,
+  "gz_db_bytes": 195303577,
+  "fts_engine": "fts4-external-content-unicode61",
+  "sample_query_ms": 10.81,
+  "build_seconds": 269.9
+}

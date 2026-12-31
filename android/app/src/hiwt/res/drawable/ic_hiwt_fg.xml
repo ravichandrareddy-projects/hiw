@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal H mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,30h7v17h14v-17h7v42h-7v-18h-14v18h-7z" />
+    <!-- Accent bar -->
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M28,22h28v4h-28z" />
+    <!-- Crisp HIW-T rounded badge -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M62,60h14a8,8 0 0,1 8,8v12a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-12a8,8 0 0,1 8,-8z" />
+    <!-- Centered bold T inside badge (center x=69) -->
+    <path
+        android:fillColor="#0B1620"
+        android:pathData="M61,66h16v4h-6v12h-4v-12h-6z" />
+</vector>

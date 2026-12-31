@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'local_log_store.dart';
 
 class WaterStore {
   // 🔒 SINGLETON
@@ -53,15 +54,30 @@ class WaterStore {
     return DateTime.now().difference(last).inMinutes >= 60;
   }
 
+  /// Log actual hydration in millilitres via the single SQLite writer.
+  /// Always succeeds regardless of stamina reward cooldown (PRD §7).
+  Future<CommitResult> logWaterMl(int volumeMl, {String source = 'app'}) async {
+    final opId = LocalLogStore.newOpId('water');
+    return LocalLogStore().commitWater(
+      opId: opId,
+      localDate: LocalLogStore.todayKey(),
+      volumeMl: volumeMl,
+      source: source,
+    );
+  }
+
   // -------------------------
-  // LOG WATER
+  // LOG WATER (legacy glass tick API kept compatible)
   // -------------------------
   Future<bool> logWater() async {
     if (!_ready) return false;
 
     _ensureToday();
 
-    if (waterTicks >= 16) return false; // 🛑 HARD LIMIT 16
+    // Always persist 250 ml hydration into SQLite (decoupled from reward cap).
+    await logWaterMl(250, source: 'app_legacy_tick');
+
+    if (waterTicks >= 16) return false; // Game reward cap only
     if (!canLogNow()) return false;
 
     await _box!.put(keyTicks, waterTicks + 1);

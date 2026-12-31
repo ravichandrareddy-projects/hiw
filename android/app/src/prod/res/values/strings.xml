@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HIW</string>
+    <string name="hiw_widget_label">HIW</string>
+    <string name="hiw_widget_description">Quick meal logging, protein, water, and English voice capture</string>
+    <string name="hiw_voice_channel_name">Voice Logging</string>
+    <string name="hiw_voice_notif_title">HIW listening…</string>
+</resources>

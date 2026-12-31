@@ -1,5 +1,6 @@
 // nutrition_store.dart
 import 'package:hive/hive.dart';
+import '../config/app_flavor.dart';
 import 'food_item.dart';
 import '../hive/food_hive_model.dart';
 import '../services/cloud_sync_service.dart';
@@ -82,9 +83,9 @@ class NutritionStore {
     _pushTargets();
   }
 
-  /// Best-effort cloud mirror of targets. Fire-and-forget: never
-  /// awaited, no-ops offline/unconfigured, local Hive is the truth.
+  /// Best-effort cloud mirror of targets — disabled when LOCAL_ONLY is true.
   void _pushTargets() {
+    if (AppFlavor.localOnly) return;
     CloudSyncService().syncUserProfile(
       dailyCalories:
           _dailyTargetCalories > 0 ? _dailyTargetCalories : null,
@@ -126,8 +127,8 @@ class NutritionStore {
       totalFats += food.fats;
     }
 
-    // 🧹 CLEAN OLD ENTRIES
-    _cleanupOldHiveEntries(now);
+    // Do NOT delete previous days' records from Hive (PRD §7: preserve history
+    // for durable migration and undo). Only today's items stay in _todayFoods.
   }
 
   // =============================
@@ -149,15 +150,17 @@ class NutritionStore {
 
     _foodBox.add(FoodHive.fromFoodItem(food));
 
-    // Best-effort cloud mirror. Fire-and-forget: no-ops offline.
-    CloudSyncService().syncMealLog(
-      foodName: food.name,
-      calories: food.calories,
-      protein: food.protein,
-      carbs: food.carbs,
-      fats: food.fats,
-      mealType: food.mealType.name,
-    );
+    // Best-effort cloud mirror — disabled when LOCAL_ONLY is true.
+    if (!AppFlavor.localOnly) {
+      CloudSyncService().syncMealLog(
+        foodName: food.name,
+        calories: food.calories,
+        protein: food.protein,
+        carbs: food.carbs,
+        fats: food.fats,
+        mealType: food.mealType.name,
+      );
+    }
   }
 
   List<FoodItem> get todayFoods => List.unmodifiable(_todayFoods);
@@ -171,8 +174,6 @@ class NutritionStore {
     totalProtein = 0;
     totalCarbs = 0;
     totalFats = 0;
-
-    _foodBox.clear();
   }
 
   // =============================
@@ -182,20 +183,5 @@ class NutritionStore {
     return a.year == b.year &&
         a.month == b.month &&
         a.day == b.day;
-  }
-
-  void _cleanupOldHiveEntries(DateTime now) {
-    final keysToDelete = <dynamic>[];
-
-    for (final entry in _foodBox.toMap().entries) {
-      final food = entry.value.toFoodItem();
-      if (!_isSameDay(food.time, now)) {
-        keysToDelete.add(entry.key);
-      }
-    }
-
-    if (keysToDelete.isNotEmpty) {
-      _foodBox.deleteAll(keysToDelete);
-    }
   }
 }

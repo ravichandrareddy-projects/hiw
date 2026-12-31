@@ -9,8 +9,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/food_item.dart';
 import '../core/food_result.dart';
 import '../core/nutrition_store.dart';
+import '../core/local_log_store.dart';
 import '../core/history_store.dart';
 import '../core/health_engine.dart';
+import '../core/progression_engine.dart';
+import '../avatar/avatar_store.dart';
 import '../core/addon_nutrition_rules.dart';
 import '../core/serving_catalog.dart';
 import '../themes/hiw_theme.dart';
@@ -1089,16 +1092,68 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
       if (_savedKey == key) return;
       _savedKey = key;
 
-      // Combo plate → one FoodItem per food, same meal, same pipeline.
+      // Combo plate → one FoodItem per food, committed under ONE idempotent opId.
       final foods = _live.isCombo
           ? _live.toFoodItems()
           : [_live.toFoodItem()];
-      for (final food in foods) {
-        NutritionStore().addFood(food);
-        try {
-          HealthEngine().applyFood(food);
-        } catch (_) {}
-        HistoryStore().addFood(food);
+      final opId = LocalLogStore.newOpId('scan');
+      CommitResult? committed;
+      try {
+        committed = await LocalLogStore().commitMeal(
+          opId: opId,
+          localDate: LocalLogStore.todayKey(),
+          mealType: _live.mealType.name,
+          source: _live.source.name,
+          items: foods
+              .map((f) => {
+                    'name': f.name,
+                    'qty': 1.0,
+                    'unit': 'serving',
+                    'weightG': _weightG,
+                    'calories': f.calories,
+                    'protein': f.protein,
+                    'carbs': f.carbs,
+                    'fats': f.fats,
+                    'fiber': f.fiber,
+                    'vitaminA': f.vitaminA,
+                    'vitaminC': f.vitaminC,
+                    'vitaminB6': f.vitaminB6,
+                    'calcium': f.calcium,
+                    'iron': f.iron,
+                    'potassium': f.potassium,
+                    'magnesium': f.magnesium,
+                    'sodium': f.sodium,
+                    'zinc': f.zinc,
+                  })
+              .toList(),
+        );
+        if (committed.applied) {
+          try {
+            AvatarStore().addStats(
+              h: committed.healthDelta,
+              e: committed.energyDelta,
+              s: committed.staminaDelta,
+            );
+          } catch (_) {}
+          if (committed.xpDelta > 0) {
+            await ProgressionEngine().awardXP(
+              committed.xpDelta,
+              title: 'Logged ${_live.mealLabel}',
+              category: 'meal',
+            );
+          }
+        }
+      } catch (_) {
+        // Fallback keeps legacy UI functional on non-Android/test hosts.
+      }
+      if (committed == null || committed.applied) {
+        for (final food in foods) {
+          NutritionStore().addFood(food);
+          try {
+            HealthEngine().applyFood(food);
+          } catch (_) {}
+          HistoryStore().addFood(food);
+        }
       }
 
       if (!mounted) return;

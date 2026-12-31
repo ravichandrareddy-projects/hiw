@@ -4,7 +4,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import '../../config/ai_config.dart';
+import '../../config/ai_config_template.dart';
 
 abstract class ChatProvider {
   String get name;

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
-import '../config/ai_config.dart';
+import '../config/ai_config_template.dart';
 import '../core/food_nutrition_database.dart';
 
 String get _geminiEndpoint => AIConfig.geminiEndpoint;

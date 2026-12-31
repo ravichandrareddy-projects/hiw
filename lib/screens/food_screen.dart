@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 // normal widgets
 import '../widgets/glass_card.dart';
 import '../widgets/habit_card.dart';
+import '../widgets/voice_draft_sheet.dart';
 import '../services/notification_service.dart';
 
 import 'purchases_screen.dart';
@@ -337,6 +338,7 @@ class _FoodScreenState extends State<FoodScreen> {
         ),
         _shopButton(),
         _questButton(),
+        _voiceMicButton(),
       ],
     );
   }
@@ -1836,6 +1838,24 @@ class _FoodScreenState extends State<FoodScreen> {
             MaterialPageRoute(builder: (_) => const PurchasesScreen()),
           ),
           child: const Icon(Icons.shopping_cart, color: Colors.white, size: 20),
+        ),
+      );
+
+  Widget _voiceMicButton() => Positioned(
+        left: 20.w,
+        bottom: 160.h,
+        child: FloatingActionButton.small(
+          heroTag: 'voice_log_fab',
+          backgroundColor: Theme.of(context).primaryColor,
+          elevation: 4,
+          onPressed: () => showVoiceDraftSheet(
+            context,
+            source: 'app_voice',
+            onSaved: () {
+              if (mounted) setState(() {});
+            },
+          ),
+          child: const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
         ),
       );
 

@@ -7,6 +7,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_flavor.dart';
 import '../firebase_options.dart';
 
 class AnalyticsService {
@@ -18,8 +19,12 @@ class AnalyticsService {
 
   bool _firebaseReady = false;
 
-  /// Guarded Firebase init with platform options.
+  /// Guarded Firebase init — strictly skipped in local-only mode.
   Future<void> init() async {
+    if (AppFlavor.localOnly) {
+      _firebaseReady = false;
+      return;
+    }
     try {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
@@ -70,7 +75,7 @@ class AnalyticsService {
       final k = 'analytics_count_$event';
       await prefs.setInt(k, (prefs.getInt(k) ?? 0) + 1);
     } catch (_) {}
-    if (_firebaseReady) {
+    if (_firebaseReady && !AppFlavor.localOnly) {
       try {
         await FirebaseAnalytics.instance.logEvent(
           name: event,
