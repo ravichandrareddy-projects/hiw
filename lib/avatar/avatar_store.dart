@@ -2,6 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../hive/avatar_hive_model.dart';
 
+// =============================================================================
+// LOCKED CORE MECHANISM — DO NOT MODIFY OR OVERRIDE!
+// =============================================================================
+// OWNER RULE: Do NOT alter applyHealthEnergy, daily energy bonus gating
+// (_lastEnergyBonusDateKey), weekly junk tracking, or addStaminaFromWater
+// (+1.0 stamina per rewarded 60-minute water tick, max 16/day) unless the
+// product owner explicitly instructs you to change them.
+// =============================================================================
+
 class AvatarStore extends ChangeNotifier {
   // -------------------------
   // SINGLETON (IMPORTANT)

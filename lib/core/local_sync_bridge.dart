@@ -1,12 +1,14 @@
 // lib/core/local_sync_bridge.dart
-// Synchronizes widget-committed SQLite WAL meals/water/rewards into the
-// existing Flutter Hive-backed stores (NutritionStore, HistoryStore,
+// Synchronizes widget-committed SQLite WAL meals, water, and rewards into the
+// existing Flutter Hive-backed stores (NutritionStore, HistoryStore, WaterStore,
 // AvatarStore, ProgressionEngine) EXACTLY ONCE per operation ID.
 //
-// Fixes the root cause where widget-confirmed meals updated daily calories
-// on the home screen while Dinner/Lunch/Breakfast/Snack, History, and Avatar
-// stayed empty.
+// IMPORTANT: Routes meals through the LOCKED golden AvatarLogic.calculateHealthEnergy
+// -> AvatarStore().applyHealthEnergy (Health +3.2, Energy base +3.85 [100/26 meals/wk],
+// daily Dinner/20:30 bonus +10/+5/-5) and water through the LOCKED 60-minute hourly
+// WaterStore -> AvatarStore().addStaminaFromWater (+1.0 stamina, cap 16/day).
 import 'package:shared_preferences/shared_preferences.dart';
+import '../avatar/avatar_logic.dart';
 import '../avatar/avatar_store.dart';
 import 'food_item.dart';
 import 'health_engine.dart';
@@ -14,6 +16,7 @@ import 'history_store.dart';
 import 'local_log_store.dart';
 import 'nutrition_store.dart';
 import 'progression_engine.dart';
+import 'water_store.dart';
 
 class LocalSyncBridge {
   static const String _syncedOpsKey = 'hiw_synced_sqlite_op_ids_v1';
@@ -26,7 +29,6 @@ class LocalSyncBridge {
 
   static Future<void> _saveSyncedIds(Set<String> ids) async {
     final prefs = await SharedPreferences.getInstance();
-    // Bound growth cleanly while retaining recent history (last 500 ops).
     final list = ids.toList();
     final trimmed =
         list.length > 500 ? list.sublist(list.length - 500) : list;
@@ -43,10 +45,24 @@ class LocalSyncBridge {
     }
   }
 
-  /// Pulls any widget-confirmed meals for [dateKey] into NutritionStore
-  /// (populating Dinner/Lunch/Breakfast/Snack + full kcal/P/C/F/Fiber),
-  /// HistoryStore, AvatarStore, and ProgressionEngine — idempotently!
-  /// Returns the number of newly synced meal events.
+  static int _mealIndexFor(MealType t) {
+    switch (t) {
+      case MealType.breakfast:
+        return 0;
+      case MealType.lunch:
+        return 1;
+      case MealType.snack:
+        return 2;
+      case MealType.dinner:
+      case MealType.lateNight:
+        return 3;
+    }
+  }
+
+  /// Pulls any widget-confirmed meals AND water entries for [dateKey] into
+  /// NutritionStore, HistoryStore, WaterStore, AvatarStore (using the LOCKED
+  /// original weekly AvatarLogic), and ProgressionEngine — idempotently!
+  /// Returns the number of newly synced operations.
   static Future<int> syncTodayFromSqlite({String? dateKey}) async {
     if (_syncing) return 0;
     _syncing = true;
@@ -55,12 +71,17 @@ class LocalSyncBridge {
       final key = dateKey ?? LocalLogStore.todayKey();
       final data = await LocalLogStore().getEntriesForDate(key);
       final meals = (data['meals'] as List?) ?? const [];
-      if (meals.isEmpty) return 0;
+      final waters = (data['waters'] as List?) ?? const [];
+      if (meals.isEmpty && waters.isEmpty) return 0;
 
       final synced = await _loadSyncedIds();
       var dirty = false;
+      final targetKcal = NutritionStore().dailyTargetCalories > 0
+          ? NutritionStore().dailyTargetCalories
+          : 2000;
 
-      for (final rawMeal in meals) {
+      // 1. Sync meals (oldest first so daily bonus triggers in chronological order)
+      for (final rawMeal in meals.reversed) {
         if (rawMeal is! Map) continue;
         final opId = (rawMeal['opId'] as String?) ?? '';
         if (opId.isEmpty || synced.contains(opId)) continue;
@@ -74,11 +95,9 @@ class LocalSyncBridge {
         final time = DateTime.tryParse(loggedAtUtc)?.toLocal() ?? DateTime.now();
         final items = (rawMeal['items'] as List?) ?? const [];
 
-        double totalProtein = 0;
         for (final rawItem in items) {
           if (rawItem is! Map) continue;
           final prot = (rawItem['protein'] as num?)?.toDouble() ?? 0.0;
-          totalProtein += prot;
           final food = FoodItem(
             name: (rawItem['name'] as String?) ?? 'Food',
             mealType: mealType,
@@ -96,25 +115,77 @@ class LocalSyncBridge {
           } catch (_) {}
         }
 
-        // Mirror widget reward once per meal event (matches HiwLocalDb reward_ledger).
+        // Apply LOCKED original golden weekly Health + Energy + Dinner bonus.
         if (items.isNotEmpty) {
           try {
-            AvatarStore().addStats(
-              h: mealType == MealType.lateNight ? -2.0 : 1.5,
-              e: mealType == MealType.lateNight ? -2.0 : 2.0,
-              s: totalProtein >= 15.0 ? 1.0 : 0.0,
+            final quality = mealType == MealType.lateNight
+                ? FoodQuality.junk
+                : FoodQuality.healthy;
+            final delta = AvatarLogic.calculateHealthEnergy(
+              mealQuality: quality,
+              totalDailyCalories: NutritionStore().totalCalories,
+              targetCalories: targetKcal,
+              weeklyJunkCount: AvatarStore().weeklyJunkCount,
+              mealIndex: _mealIndexFor(mealType),
+              currentTime: time,
+            );
+            AvatarStore().applyHealthEnergy(
+              healthDelta: delta.healthDelta,
+              energyBase: delta.energyBase,
+              energyBonus: delta.energyBonus,
+              isBonusEligible: delta.isBonusEligible,
+              junkConsumed: delta.junkConsumed,
             );
           } catch (_) {}
           try {
             await ProgressionEngine().awardXP(
-              10,
-              title: 'Voice meal log (${mealType.name})',
+              20,
+              title: 'Meal Logged (${mealType.name})',
               category: 'meal',
             );
           } catch (_) {}
         }
 
         synced.add(opId);
+        dirty = true;
+        syncedCount++;
+      }
+
+      // 2. Sync widget-logged water entries (respecting LOCKED 60m cooldown / 16 cap)
+      final waterStore = WaterStore();
+      await waterStore.init();
+      for (final rawWater in waters.reversed) {
+        if (rawWater is! Map) continue;
+        final opId = (rawWater['opId'] as String?) ?? '';
+        final source = (rawWater['source'] as String?) ?? '';
+        // Only mirror widget/external water logs — app-originated logs already updated WaterStore & AvatarStore.
+        if (source.startsWith('app')) continue;
+        // Note: a voice bundle containing BOTH food and water shares opId;
+        // track water sync with a distinct suffix so bundle water also syncs!
+        final waterSyncKey = '$opId#water';
+        if (opId.isEmpty ||
+            synced.contains(waterSyncKey) ||
+            (synced.contains(opId) && source != 'widget_voice')) {
+          continue;
+        }
+
+        final loggedAtUtc = (rawWater['loggedAtUtc'] as String?) ?? '';
+        final time = DateTime.tryParse(loggedAtUtc)?.toLocal() ?? DateTime.now();
+        final rewarded = await waterStore.recordExternalRewardTick(at: time);
+        if (rewarded) {
+          try {
+            AvatarStore().addStaminaFromWater();
+          } catch (_) {}
+          try {
+            await ProgressionEngine().awardXP(
+              10,
+              title: 'Hydrated (+1 Glass)',
+              category: 'water',
+            );
+          } catch (_) {}
+        }
+
+        synced.add(waterSyncKey);
         dirty = true;
         syncedCount++;
       }

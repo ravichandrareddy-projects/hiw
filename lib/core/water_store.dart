@@ -46,12 +46,39 @@ class WaterStore {
   }
 
   // -------------------------
-  // CAN LOG?
+  // LOCKED HOURLY WATER REWARD RULE (DO NOT MODIFY)
+  // Original baseline `eddd620`:
+  //   • 60-minute cooldown between stamina rewards (+1.0 stamina each).
+  //   • Daily reward cap = 16 ticks/day.
+  //   • Actual hydration ml in SQLite is ALWAYS saved regardless of cooldown.
   // -------------------------
   bool canLogNow() {
     final last = lastLoggedTime;
     if (last == null) return true;
     return DateTime.now().difference(last).inMinutes >= 60;
+  }
+
+  /// Minutes left until the next hourly stamina reward (0 when ready now).
+  int minutesUntilNextReward() {
+    final last = lastLoggedTime;
+    if (last == null) return 0;
+    final elapsed = DateTime.now().difference(last).inMinutes;
+    return (60 - elapsed).clamp(0, 60);
+  }
+
+  /// Called when water is logged from the widget or voice bundle so WaterStore
+  /// hourly ticks and Avatar stamina stay perfectly in sync (max 16/day, 60m cooldown).
+  Future<bool> recordExternalRewardTick({DateTime? at}) async {
+    await init();
+    if (!_ready) return false;
+    _ensureToday();
+    if (waterTicks >= 16) return false;
+    final now = at ?? DateTime.now();
+    final last = lastLoggedTime;
+    if (last != null && now.difference(last).inMinutes < 60) return false;
+    await _box!.put(keyTicks, waterTicks + 1);
+    await _box!.put(keyLastLog, now.toIso8601String());
+    return true;
   }
 
   /// Log actual hydration in millilitres via the single SQLite writer.

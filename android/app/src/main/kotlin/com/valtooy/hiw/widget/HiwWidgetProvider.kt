@@ -273,6 +273,7 @@ class HiwWidgetProvider : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.btn_type_entry, captureActivityPi(context, VoiceCaptureActivity.MODE_TYPE, 102))
             rv.setOnClickPendingIntent(R.id.btn_quick_water_box, broadcastPi(context, HiwWidgetActions.quickWater(context), 103))
             rv.setOnClickPendingIntent(R.id.btn_privacy_toggle, broadcastPi(context, HiwWidgetActions.togglePrivacy(context), 104))
+            rv.setOnClickPendingIntent(R.id.btn_sleep, broadcastPi(context, HiwWidgetActions.sleepStart(context), 105))
 
             // 2-4. PREPARING / LISTENING / PROCESSING
             if (mode == "listening") {
@@ -346,6 +347,31 @@ class HiwWidgetProvider : AppWidgetProvider() {
                 rv.setOnClickPendingIntent(R.id.btn_unavail_cancel, broadcastPi(context, HiwWidgetActions.returnToday(context), 142))
             }
 
+            // 10. BEDTIME ACTIVE (1-tap sleep tracking, food logging stays reachable)
+            if (mode == "bedtime") {
+                val sleepObj = snapshot?.optJSONObject("sleep")
+                val startWallMs = sleepObj?.optLong("startWallMs", 0L) ?: 0L
+                val startElapsed = sleepObj?.optLong("startElapsedMs", 0L) ?: 0L
+                val clockText = if (startWallMs > 0L) {
+                    val fmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault())
+                    "Started ${fmt.format(java.util.Date(startWallMs))}"
+                } else {
+                    "Bedtime active"
+                }
+                val base = if (startElapsed > 0L && startElapsed <= SystemClock.elapsedRealtime()) {
+                    startElapsed
+                } else if (startWallMs > 0L) {
+                    (SystemClock.elapsedRealtime() - (nowMs - startWallMs).coerceAtLeast(0L))
+                } else {
+                    SystemClock.elapsedRealtime()
+                }
+                rv.setTextViewText(R.id.txt_bedtime_sub, clockText)
+                rv.setChronometer(R.id.sleep_timer, base, null, true)
+                rv.setOnClickPendingIntent(R.id.btn_sleep_wake, broadcastPi(context, HiwWidgetActions.sleepWake(context), 170))
+                rv.setOnClickPendingIntent(R.id.btn_sleep_log_food, captureActivityPi(context, VoiceCaptureActivity.MODE_VOICE, 171))
+                rv.setOnClickPendingIntent(R.id.btn_sleep_cancel, broadcastPi(context, HiwWidgetActions.sleepCancel(context), 172))
+            }
+
             return rv
         }
     }
@@ -384,6 +410,19 @@ class HiwWidgetProvider : AppWidgetProvider() {
             HiwWidgetActions.setWaterStep(context) -> {
                 val ml = intent.getIntExtra(HiwWidgetActions.EXTRA_WATER_ML, 250)
                 db.setQuickWaterMl(ml)
+            }
+            HiwWidgetActions.sleepStart(context) -> db.startBedtime()
+            HiwWidgetActions.sleepCancel(context) -> db.cancelBedtime()
+            HiwWidgetActions.sleepWake(context) -> {
+                db.wakeFromBedtime()
+                try {
+                    context.startActivity(
+                        Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        }
+                    )
+                } catch (_: Throwable) {
+                }
             }
             HiwWidgetActions.quickWater(context) -> {
                 val ml = db.getQuickWaterMl()

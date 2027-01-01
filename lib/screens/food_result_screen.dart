@@ -14,6 +14,7 @@ import '../core/local_sync_bridge.dart';
 import '../core/history_store.dart';
 import '../core/health_engine.dart';
 import '../core/progression_engine.dart';
+import '../avatar/avatar_logic.dart';
 import '../avatar/avatar_store.dart';
 import '../core/addon_nutrition_rules.dart';
 import '../core/serving_catalog.dart';
@@ -1130,20 +1131,40 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
         );
         if (committed.applied) {
           await LocalSyncBridge.markOpSynced(opId);
+          // Apply LOCKED original golden weekly AvatarLogic (3.2 H, 3.85 E base + Dinner/20:30 bonus).
           try {
-            AvatarStore().addStats(
-              h: committed.healthDelta,
-              e: committed.energyDelta,
-              s: committed.staminaDelta,
+            final mealIdx = switch (_meal) {
+              MealType.breakfast => 0,
+              MealType.lunch => 1,
+              MealType.snack => 2,
+              MealType.dinner || MealType.lateNight => 3,
+            };
+            final targetKcal = NutritionStore().dailyTargetCalories > 0
+                ? NutritionStore().dailyTargetCalories
+                : 2000;
+            final delta = AvatarLogic.calculateHealthEnergy(
+              mealQuality: _meal == MealType.lateNight
+                  ? FoodQuality.junk
+                  : FoodQuality.healthy,
+              totalDailyCalories: NutritionStore().totalCalories + committed.totalCalories,
+              targetCalories: targetKcal,
+              weeklyJunkCount: AvatarStore().weeklyJunkCount,
+              mealIndex: mealIdx,
+              currentTime: DateTime.now(),
+            );
+            AvatarStore().applyHealthEnergy(
+              healthDelta: delta.healthDelta,
+              energyBase: delta.energyBase,
+              energyBonus: delta.energyBonus,
+              isBonusEligible: delta.isBonusEligible,
+              junkConsumed: delta.junkConsumed,
             );
           } catch (_) {}
-          if (committed.xpDelta > 0) {
-            await ProgressionEngine().awardXP(
-              committed.xpDelta,
-              title: 'Logged ${_live.mealLabel}',
-              category: 'meal',
-            );
-          }
+          await ProgressionEngine().awardXP(
+            20,
+            title: 'Logged ${_live.mealLabel}',
+            category: 'meal',
+          );
         }
       } catch (_) {
         // Fallback keeps legacy UI functional on non-Android/test hosts.

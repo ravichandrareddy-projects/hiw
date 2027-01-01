@@ -1,5 +1,20 @@
 // lib/avatar/avatar_logic.dart
-// for MealType enum if needed, or pass int/string
+// =============================================================================
+// LOCKED CORE MECHANISM — DO NOT MODIFY OR OVERRIDE!
+// =============================================================================
+// OWNER RULE: Never change the Health / Energy / Weekly-division formulas below
+// unless the product owner explicitly instructs you to change them.
+//
+// Proven original formulas (baseline `eddd620`):
+//   • Health: Healthy meal = +3.2 | Junk: first 2/week = 0, then -2.0 penalty.
+//   • Energy Base (per meal): 3.85  (= 100 / 26 meals per week).
+//   • Energy Daily Bonus (once/day on Dinner index 3 OR time >= 20:30):
+//       Gold Zone  (|daily - target| <= 200 kcal) = +10.0
+//       Silver Zone(|daily - target| <= 400 kcal) =  +5.0
+//       Missed     (|daily - target| >  400 kcal) =  -5.0
+//   • Route ALL meal commits (widget, voice, scanner, Push To Avatar) through
+//     AvatarLogic.calculateHealthEnergy -> AvatarStore().applyHealthEnergy.
+// =============================================================================
 
 enum FoodQuality { healthy, junk }
 

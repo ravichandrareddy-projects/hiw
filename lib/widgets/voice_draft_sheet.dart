@@ -14,7 +14,9 @@ import '../core/nutrition_store.dart';
 import '../core/history_store.dart';
 import '../core/health_engine.dart';
 import '../core/progression_engine.dart';
+import '../avatar/avatar_logic.dart';
 import '../avatar/avatar_store.dart';
+import '../core/water_store.dart';
 import '../core/voice/voice_bridge.dart';
 import '../core/voice/voice_draft_controller.dart';
 import '../core/voice/voice_models.dart';
@@ -274,20 +276,58 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
 
       if (res.applied) {
         await LocalSyncBridge.markOpSynced(opId);
-        // Apply avatar stats & XP EXACTLY once per committed operation.
-        try {
-          AvatarStore().addStats(
-            h: res.healthDelta,
-            e: res.energyDelta,
-            s: res.staminaDelta,
-          );
-        } catch (_) {}
-        if (res.xpDelta > 0) {
+        if (d.totalWaterMl > 0) {
+          await LocalSyncBridge.markOpSynced('$opId#water');
+        }
+        // Apply LOCKED original golden weekly AvatarLogic (3.2 H, 3.85 E base + Dinner/20:30 bonus).
+        if (d.foods.isNotEmpty) {
+          try {
+            final mealIdx = switch (d.mealType) {
+              MealType.breakfast => 0,
+              MealType.lunch => 1,
+              MealType.snack => 2,
+              MealType.dinner || MealType.lateNight => 3,
+            };
+            final targetKcal = NutritionStore().dailyTargetCalories > 0
+                ? NutritionStore().dailyTargetCalories
+                : 2000;
+            final delta = AvatarLogic.calculateHealthEnergy(
+              mealQuality: d.mealType == MealType.lateNight
+                  ? FoodQuality.junk
+                  : FoodQuality.healthy,
+              totalDailyCalories: NutritionStore().totalCalories + res.totalCalories,
+              targetCalories: targetKcal,
+              weeklyJunkCount: AvatarStore().weeklyJunkCount,
+              mealIndex: mealIdx,
+              currentTime: DateTime.now(),
+            );
+            AvatarStore().applyHealthEnergy(
+              healthDelta: delta.healthDelta,
+              energyBase: delta.energyBase,
+              energyBonus: delta.energyBonus,
+              isBonusEligible: delta.isBonusEligible,
+              junkConsumed: delta.junkConsumed,
+            );
+          } catch (_) {}
           await ProgressionEngine().awardXP(
-            res.xpDelta,
-            title: d.foods.isNotEmpty ? 'Voice meal log' : 'Hydration log',
-            category: d.foods.isNotEmpty ? 'meal' : 'water',
+            20,
+            title: 'Voice meal log',
+            category: 'meal',
           );
+        }
+        // Apply LOCKED 60-minute hourly Water -> Stamina rule (max 16/day).
+        if (d.totalWaterMl > 0) {
+          final rewarded = await WaterStore().recordExternalRewardTick();
+          if (rewarded) {
+            try {
+              AvatarStore().addStaminaFromWater();
+            } catch (_) {}
+            await ProgressionEngine().awardXP(
+              10,
+              title: 'Hydrated (+1 Glass)',
+              category: 'water',
+            );
+          }
         }
 
         // Sync today's foods into legacy Hive-backed stores so existing tabs stay aligned.

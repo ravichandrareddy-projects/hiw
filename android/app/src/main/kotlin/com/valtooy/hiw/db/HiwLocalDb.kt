@@ -447,11 +447,12 @@ class HiwLocalDb private constructor(private val appContext: Context) :
                         }, SQLiteDatabase.CONFLICT_REPLACE)
                     }
 
-                    // Meal reward: 1 award per bundle regardless of item count (PRD §7).
-                    appliedHealth = requestedHealthDelta ?: if (mealType == "lateNight") -2.0 else 1.5
-                    appliedEnergy = requestedEnergyDelta ?: if (mealType == "lateNight") -2.0 else 2.0
+                    // LOCKED CORE AVATAR MECHANISM (mirrors AvatarLogic.dart — DO NOT MODIFY):
+                    // Healthy = +3.2 H, Energy base = 3.85 (100 / 26 meals/week), 20 XP per meal.
+                    appliedHealth = requestedHealthDelta ?: if (mealType == "lateNight") -2.0 else 3.2
+                    appliedEnergy = requestedEnergyDelta ?: if (mealType == "lateNight") 0.0 else 3.85
                     if (totalProtein >= 15.0) appliedStamina += 1.0
-                    appliedXp += requestedXpDelta ?: 10
+                    appliedXp += requestedXpDelta ?: 20
                 }
 
                 if (safeWaterMl > 0) {
@@ -893,6 +894,45 @@ class HiwLocalDb private constructor(private val appContext: Context) :
         refreshWidgetSnapshotAndNotify(widgetMode = "today")
     }
 
+    fun getPendingSleepStartMs(): Long =
+        getKvRaw(readableDatabase, "pending_sleep_start_ms")?.toLongOrNull() ?: 0L
+
+    fun startBedtime() {
+        val nowMs = System.currentTimeMillis()
+        val elapsedMs = android.os.SystemClock.elapsedRealtime()
+        val db = writableDatabase
+        setKvRaw(db, "pending_sleep_start_ms", nowMs.toString())
+        setKvRaw(db, "pending_sleep_elapsed_ms", elapsedMs.toString())
+        refreshWidgetSnapshotAndNotify(widgetMode = "today")
+    }
+
+    fun cancelBedtime() {
+        val db = writableDatabase
+        db.delete("app_kv", "k IN (?, ?)", arrayOf("pending_sleep_start_ms", "pending_sleep_elapsed_ms"))
+        refreshWidgetSnapshotAndNotify(widgetMode = "today")
+    }
+
+    fun wakeFromBedtime(): Long {
+        val db = writableDatabase
+        val startMs = getKvRaw(db, "pending_sleep_start_ms")?.toLongOrNull() ?: 0L
+        val endMs = System.currentTimeMillis()
+        val durMin = if (startMs > 0L) ((endMs - startMs) / 60_000L).coerceAtLeast(1L) else 0L
+        db.delete("app_kv", "k IN (?, ?)", arrayOf("pending_sleep_start_ms", "pending_sleep_elapsed_ms"))
+        if (durMin > 0L) {
+            val h = durMin / 60L
+            val m = durMin % 60L
+            val label = if (h > 0L) "Sleep: ${h}h ${m}m" else "Sleep: ${m}m"
+            refreshWidgetSnapshotAndNotify(
+                widgetMode = "saved",
+                savedMessage = label,
+                undoOpId = null
+            )
+        } else {
+            refreshWidgetSnapshotAndNotify(widgetMode = "today")
+        }
+        return durMin
+    }
+
     fun setWidgetStyle(themeMode: String, animationsEnabled: Boolean) {
         val db = writableDatabase
         setKvRaw(db, "widget_theme_mode", themeMode)
@@ -1176,7 +1216,16 @@ class HiwLocalDb private constructor(private val appContext: Context) :
             put("unavailableMessage", unavailableMessage ?: JSONObject.NULL)
             put("listeningStartedAtMs", listeningStartedAtMs)
             put("draft", activeDraft ?: JSONObject.NULL)
-            put("sleep", JSONObject.NULL) // Reserved for P6
+            val sleepStartMs = getKvRaw(db, "pending_sleep_start_ms")?.toLongOrNull() ?: 0L
+            val sleepElapsedMs = getKvRaw(db, "pending_sleep_elapsed_ms")?.toLongOrNull() ?: 0L
+            if (sleepStartMs > 0L) {
+                put("sleep", JSONObject().apply {
+                    put("startWallMs", sleepStartMs)
+                    put("startElapsedMs", sleepElapsedMs)
+                })
+            } else {
+                put("sleep", JSONObject.NULL)
+            }
             put("updatedAtMs", System.currentTimeMillis())
         }
 

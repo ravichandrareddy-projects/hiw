@@ -87,15 +87,25 @@ class _FoodScreenState extends State<FoodScreen> with WidgetsBindingObserver {
     final request = ++_refreshId;
     final date = LocalLogStore.todayKey();
     try {
-      // Pull any widget-logged meals into NutritionStore (Dinner/Lunch/Breakfast/Snack
-      // with full P/C/F/Fiber), HistoryStore, AvatarStore & XP exactly once!
-      await LocalSyncBridge.syncTodayFromSqlite(dateKey: date);
+      // Pull any widget-logged meals AND water into NutritionStore, HistoryStore,
+      // WaterStore, AvatarStore (LOCKED weekly AvatarLogic), and XP exactly once!
+      final synced = await LocalSyncBridge.syncTodayFromSqlite(dateKey: date);
+      await _waterStore.init();
       final totals = await LocalLogStore().getTodaySummary(date: date);
       if (!mounted || request != _refreshId || date != LocalLogStore.todayKey()) return;
       setState(() {
         _waterMl = (totals['waterMl'] as num?)?.toInt();
         _loggedKcal = (totals['eatenKcal'] as num?)?.toInt();
       });
+      if (synced > 0) {
+        widget.onUpdateAvatar(dailyRaw: 0);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Synced from widget • Avatar updated!'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     } catch (_) {
       debugPrint('Daily summary unavailable');
     }
@@ -111,8 +121,24 @@ class _FoodScreenState extends State<FoodScreen> with WidgetsBindingObserver {
       if (rewarded) {
         _avatarStore.addStaminaFromWater();
         ProgressionEngine().awardXP(10, title: 'Hydrated (+1 Glass)', category: 'water');
+        widget.onUpdateAvatar(dailyRaw: 0);
       }
-      if (mounted) messenger.showSnackBar(const SnackBar(content: Text('250 ml logged')));
+      await _refreshTotals();
+      if (mounted) {
+        final minsLeft = _waterStore.minutesUntilNextReward();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              rewarded
+                  ? '💧 250 ml logged! +1 Stamina'
+                  : (_waterStore.waterTicks >= 16
+                      ? '250 ml saved (daily 16/16 stamina cap reached)'
+                      : '250 ml saved • Next stamina boost in ${minsLeft}m'),
+            ),
+            backgroundColor: rewarded ? Colors.blueAccent : null,
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) messenger.showSnackBar(const SnackBar(content: Text('Check water total before retrying.')));
     } finally {
@@ -1075,7 +1101,9 @@ class _FoodScreenState extends State<FoodScreen> with WidgetsBindingObserver {
     final ml = _waterMl ?? _waterStore.waterTicks * 250;
     final goal = _nutritionStore.hydrationTargetMl > 0 ? _nutritionStore.hydrationTargetMl : 2500;
     final fraction = (ml / goal).clamp(0.0, 1.0);
-    final count = (fraction * 16).floor();
+    // Original baseline `eddd620` hourly tick count (1 stamina tick / 60 min, max 16/day).
+    final count = _waterStore.waterTicks.clamp(0, 16);
+    final minsLeft = _waterStore.minutesUntilNextReward();
     final muted =
         Theme.of(context).textTheme.bodyMedium?.color ?? Colors.white70;
 
@@ -1101,12 +1129,20 @@ class _FoodScreenState extends State<FoodScreen> with WidgetsBindingObserver {
           ),
           SizedBox(height: 4.h),
           Text(
-            '$ml ml',
+            '$ml ml  •  $count/16 hrs',
             style: TextStyle(
                 color: Theme.of(context).textTheme.bodyMedium?.color,
                 fontSize: 12.sp),
           ),
-          if (_nutritionStore.hydrationTargetMl > 0)
+          if (minsLeft > 0 && count < 16)
+            Text(
+              'Next stamina boost in ${minsLeft}m',
+              style: TextStyle(
+                  color: Colors.lightBlueAccent,
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w600),
+            )
+          else if (_nutritionStore.hydrationTargetMl > 0)
             Text(
               'Starting target: ${_nutritionStore.hydrationTargetMl} ml',
               style: TextStyle(
