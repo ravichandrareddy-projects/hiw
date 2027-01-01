@@ -2,9 +2,6 @@ package com.valtooy.hiw.voice
 
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -24,7 +21,7 @@ import kotlin.math.min
  * - Never saves raw audio; transcripts are transient strings only.
  * - Throttles RMS callbacks to ~10 Hz (never 60 Hz UI churn).
  * - Hard 25 s session timeout; user taps "Add more" to append another sentence.
- * - Stops immediately on audio focus loss, cancel, stop, error, or timeout.
+ * - Stops on cancel, stop, recognition error, or timeout.
  * - Explicitly calls recognizer.destroy() on every teardown to avoid Binder leaks.
  */
 object OfflineSpeechEngine {
@@ -43,8 +40,6 @@ object OfflineSpeechEngine {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var listener: Listener? = null
-    private var audioManager: AudioManager? = null
-    private var focusRequest: AudioFocusRequest? = null
     private var isListening = false
     private var sessionStartMs = 0L
     private var stopRequestedAtMs = 0L
@@ -67,23 +62,6 @@ object OfflineSpeechEngine {
             val cb = listener
             teardown()
             cb?.onError(VoiceErrorReason.TIMEOUT, "Listening timed out. Tap mic to try again.")
-        }
-    }
-
-    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        if (change == AudioManager.AUDIOFOCUS_LOSS ||
-            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-        ) {
-            mainHandler.post {
-                if (isListening) {
-                    val cb = listener
-                    teardown()
-                    cb?.onError(
-                        VoiceErrorReason.AUDIO_INTERRUPTED,
-                        "Recording paused because another app needed audio."
-                    )
-                }
-            }
         }
     }
 
@@ -131,7 +109,7 @@ object OfflineSpeechEngine {
             }
 
             recognizer = created
-            requestAudioFocus(appCtx)
+            // The recognition service owns audio focus during capture.
 
             created.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
@@ -305,51 +283,8 @@ object OfflineSpeechEngine {
             } catch (_: Throwable) {
             }
         }
-        abandonAudioFocus()
     }
 
-    private fun requestAudioFocus(appCtx: Context) {
-        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        audioManager = am
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
-                    .setOnAudioFocusChangeListener(audioFocusListener)
-                    .build()
-                focusRequest = req
-                am.requestAudioFocus(req)
-            } else {
-                @Suppress("DEPRECATION")
-                am.requestAudioFocus(
-                    audioFocusListener,
-                    AudioManager.STREAM_MUSIC,
-                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
-                )
-            }
-        } catch (_: Throwable) {
-        }
-    }
-
-    private fun abandonAudioFocus() {
-        val am = audioManager ?: return
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                focusRequest?.let { am.abandonAudioFocusRequest(it) }
-            } else {
-                @Suppress("DEPRECATION")
-                am.abandonAudioFocus(audioFocusListener)
-            }
-        } catch (_: Throwable) {
-        }
-        focusRequest = null
-        audioManager = null
-    }
 
     private fun mapError(code: Int): Pair<String, String> = when (code) {
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->

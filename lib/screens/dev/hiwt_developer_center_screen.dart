@@ -198,7 +198,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
           _banner(t),
           SizedBox(height: 14.h),
 
-          _section('Speech Recognition & Live Voice Lab', t),
+          _section('Voice input', t),
           _card(
             t,
             Column(
@@ -236,7 +236,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
                         onSaved: _refresh,
                       ),
                       icon: const Icon(Icons.mic_rounded),
-                      label: const Text('Live Mic Sheet'),
+                      label: const Text('Test microphone'),
                     ),
                     OutlinedButton(
                       onPressed: _inspectFixture,
@@ -250,7 +250,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
 
           SizedBox(height: 14.h),
 
-          _section('3.5M Global Food Database & SQLite WAL', t),
+          ExpansionTile(title: const Text('Food index and database tests'), children: [
           _card(
             t,
             Column(
@@ -278,7 +278,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
                         await _db.ensureGlobalIndex();
                         await _refresh();
                       },
-                      child: const Text('Unpack 3.5M Index'),
+                      child: const Text('Prepare index'),
                     ),
                     OutlinedButton(
                       onPressed: _runTieredLookupBenchmark,
@@ -296,7 +296,8 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
 
           SizedBox(height: 14.h),
 
-          _section('Widget Inspector & Theme / Animation Lab', t),
+          ]),
+          _section('Widget preview', t),
           _card(
             t,
             Column(
@@ -316,7 +317,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
                   children: [
                     OutlinedButton(
                       onPressed: () => _db.simulateWidgetDraft(_fixtureCtrl.text),
-                      child: const Text('Preview REVIEW'),
+                      child: const Text('Meal'),
                     ),
                     OutlinedButton(
                       onPressed: () => _db.refreshWidget(
@@ -324,14 +325,14 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
                         unavailableReason: 'offline_pack_missing',
                         message: 'HIWT test: offline English pack missing.',
                       ),
-                      child: const Text('Preview ERROR'),
+                      child: const Text('Error'),
                     ),
                     OutlinedButton(
                       onPressed: () => _db.clearWidgetDraft(),
-                      child: const Text('Reset TODAY'),
+                      child: const Text('Today'),
                     ),
                     FilterChip(
-                      label: const Text('Widget Anim'),
+                      label: const Text('Animation'),
                       selected: _widgetAnim,
                       onSelected: (v) async {
                         setState(() => _widgetAnim = v);
@@ -371,7 +372,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
 
           SizedBox(height: 14.h),
 
-          _section('Avatar Sync & Performance Telemetry', t),
+          ExpansionTile(title: const Text('Performance and event log'), children: [
           _card(
             t,
             Text(
@@ -409,6 +410,7 @@ class _HiwtDeveloperCenterScreenState extends State<HiwtDeveloperCenterScreen> {
               ),
             ),
           ],
+          ]),
         ],
       ),
     );

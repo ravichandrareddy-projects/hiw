@@ -62,20 +62,13 @@
         <LinearLayout
             android:id="@+id/capture_meter"
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="84dp"
             android:layout_marginTop="12dp"
             android:gravity="center"
             android:orientation="horizontal"
             android:visibility="gone">
 
-            <ProgressBar
-                android:id="@+id/rms_bar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:max="100"
-                android:progress="10"
-                android:progressTint="#00D4B8" />
+            <com.valtooy.hiw.voice.SpeechMeter android:id="@+id/rms_bar" android:layout_width="80dp" android:layout_height="80dp" />
         </LinearLayout>
 
         <!-- Typed fallback or edit box -->

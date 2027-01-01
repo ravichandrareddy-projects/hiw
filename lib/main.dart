@@ -78,7 +78,7 @@ Future<void> _runBootInit() async {
       await initHive();
       NutritionStore(); // force restore calories BEFORE MainShell builds
       // Non-destructive one-time legacy Hive -> SQLite migration (unknown macros kept null).
-      unawaited(_migrateLegacyToSqlite());
+      await _migrateLegacyToSqlite();
     } catch (_) {}
     try {
       await FoodNutritionDatabase().init();
@@ -124,12 +124,11 @@ Future<void> _migrateLegacyToSqlite() async {
         'volumeMl': ws.waterTicks * 250,
       });
     }
-    if (legacyMeals.isNotEmpty || legacyWaters.isNotEmpty) {
-      await LocalLogStore().migrateLegacyRecords(
-        meals: legacyMeals,
-        waters: legacyWaters,
-      );
-    }
+    // Mark even an empty install as migrated before its first real log.
+    await LocalLogStore().migrateLegacyRecords(
+      meals: legacyMeals,
+      waters: legacyWaters,
+    );
     // Sync personalized targets into SQLite widget snapshot.
     final ns = NutritionStore();
     await LocalLogStore().setTargets(

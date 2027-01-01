@@ -6,17 +6,20 @@ import 'package:flutter/services.dart';
 // normal widgets
 import '../widgets/glass_card.dart';
 import '../widgets/habit_card.dart';
-import '../widgets/voice_draft_sheet.dart';
+import '../core/local_log_store.dart';
 import '../services/notification_service.dart';
 
+import '../config/app_flavor.dart';
 import 'purchases_screen.dart';
 import 'daily_quest_screen.dart';
+import 'fitness/fitness_shell_screen.dart';
 import 'generic_addons_screen.dart';
 import 'history_screen.dart';
 import 'scanner_screen.dart';
 
 // 🧠 CORE LOGIC
 import '../core/nutrition_store.dart';
+import '../core/local_sync_bridge.dart';
 import '../core/health_engine.dart';
 import '../core/food_item.dart';
 import '../core/food_addons_config.dart';
@@ -68,7 +71,55 @@ class FoodScreen extends StatefulWidget {
   State<FoodScreen> createState() => _FoodScreenState();
 }
 
-class _FoodScreenState extends State<FoodScreen> {
+class _FoodScreenState extends State<FoodScreen> with WidgetsBindingObserver {
+  int? _waterMl;
+  int? _loggedKcal;
+  bool _savingWater = false;
+  bool _savingFood = false;
+  int _refreshId = 0;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshTotals();
+  }
+
+  Future<void> _refreshTotals() async {
+    final request = ++_refreshId;
+    final date = LocalLogStore.todayKey();
+    try {
+      // Pull any widget-logged meals into NutritionStore (Dinner/Lunch/Breakfast/Snack
+      // with full P/C/F/Fiber), HistoryStore, AvatarStore & XP exactly once!
+      await LocalSyncBridge.syncTodayFromSqlite(dateKey: date);
+      final totals = await LocalLogStore().getTodaySummary(date: date);
+      if (!mounted || request != _refreshId || date != LocalLogStore.todayKey()) return;
+      setState(() {
+        _waterMl = (totals['waterMl'] as num?)?.toInt();
+        _loggedKcal = (totals['eatenKcal'] as num?)?.toInt();
+      });
+    } catch (_) {
+      debugPrint('Daily summary unavailable');
+    }
+  }
+
+  Future<void> _logGlass() async {
+    if (_savingWater) return;
+    setState(() => _savingWater = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _waterStore.init();
+      final rewarded = await _waterStore.logWater();
+      if (rewarded) {
+        _avatarStore.addStaminaFromWater();
+        ProgressionEngine().awardXP(10, title: 'Hydrated (+1 Glass)', category: 'water');
+      }
+      if (mounted) messenger.showSnackBar(const SnackBar(content: Text('250 ml logged')));
+    } catch (_) {
+      if (mounted) messenger.showSnackBar(const SnackBar(content: Text('Check water total before retrying.')));
+    } finally {
+      if (mounted) setState(() => _savingWater = false);
+    }
+  }
+
   final NutritionStore _nutritionStore = NutritionStore();
   final HealthEngine _healthEngine = HealthEngine();
   final WaterStore _waterStore = WaterStore();
@@ -99,7 +150,7 @@ class _FoodScreenState extends State<FoodScreen> {
   }
 
   int get remainingCalories =>
-      (dailyTargetCalories - _nutritionStore.totalCalories).clamp(0, 9999);
+      (dailyTargetCalories - (_loggedKcal ?? _nutritionStore.totalCalories)).clamp(0, 9999);
 
   /// Active-day streak from the history store (drives Lv badge + streak card).
   int _activeStreak() {
@@ -144,6 +195,9 @@ class _FoodScreenState extends State<FoodScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    LocalLogStore().changes.addListener(_refreshTotals);
+    _refreshTotals();
 
     // Do NOT backfill 2000 here: onboarding writes the real target
     // first; the getter above falls back to 2000 for display only.
@@ -168,7 +222,11 @@ class _FoodScreenState extends State<FoodScreen> {
 
     _clock = Timer.periodic(
       const Duration(seconds: 1),
-      (_) => setState(() => now = DateTime.now()),
+      (_) {
+        final next = DateTime.now();
+        if (next.day != now.day) _refreshTotals();
+        setState(() => now = next);
+      },
     );
 
     if (widget.scannedImage != null && !_scanApplied) {
@@ -217,6 +275,8 @@ class _FoodScreenState extends State<FoodScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    LocalLogStore().changes.removeListener(_refreshTotals);
     _clock.cancel();
     super.dispose();
   }
@@ -333,12 +393,12 @@ class _FoodScreenState extends State<FoodScreen> {
             SizedBox(height: 4.h),
             // 🏆 HABIT ENGINE: score + challenge + freezes + share
             const HabitCard(),
-            SizedBox(height: 80.h), // 📏 EXTRA BOTTOM SPACE
+            SizedBox(height: 96.h), // 📏 EXTRA BOTTOM SPACE for Fitness button
           ],
         ),
-        _shopButton(),
+        if (AppFlavor.isTestFlavor) _shopButton(),
+        _fitnessButton(),
         _questButton(),
-        _voiceMicButton(),
       ],
     );
   }
@@ -717,7 +777,7 @@ class _FoodScreenState extends State<FoodScreen> {
 
         final result = AvatarLogic.calculateHealthEnergy(
           mealQuality: quality,
-          totalDailyCalories: _nutritionStore.totalCalories,
+          totalDailyCalories: (_loggedKcal ?? _nutritionStore.totalCalories),
           targetCalories: dailyTargetCalories,
           weeklyJunkCount: _avatarStore.weeklyJunkCount,
           mealIndex: selectedMeal,
@@ -1012,8 +1072,10 @@ class _FoodScreenState extends State<FoodScreen> {
   // 💧 WATER (compact, shares row with streak)
   // =============================
   Widget _waterCard() {
-    final count = _waterStore.waterTicks;
-    final isMax = count >= 16;
+    final ml = _waterMl ?? _waterStore.waterTicks * 250;
+    final goal = _nutritionStore.hydrationTargetMl > 0 ? _nutritionStore.hydrationTargetMl : 2500;
+    final fraction = (ml / goal).clamp(0.0, 1.0);
+    final count = (fraction * 16).floor();
     final muted =
         Theme.of(context).textTheme.bodyMedium?.color ?? Colors.white70;
 
@@ -1039,7 +1101,7 @@ class _FoodScreenState extends State<FoodScreen> {
           ),
           SizedBox(height: 4.h),
           Text(
-            '$count / 16 glasses',
+            '$ml ml',
             style: TextStyle(
                 color: Theme.of(context).textTheme.bodyMedium?.color,
                 fontSize: 12.sp),
@@ -1073,7 +1135,7 @@ class _FoodScreenState extends State<FoodScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(6.r),
             child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0.0, end: (count / 16.0).clamp(0.0, 1.0)),
+              tween: Tween<double>(begin: 0.0, end: fraction),
               duration: const Duration(milliseconds: 400),
               curve: Curves.easeOutCubic,
               builder: (context, val, _) => LinearProgressIndicator(
@@ -1088,58 +1150,11 @@ class _FoodScreenState extends State<FoodScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isMax ? Colors.grey : Colors.blueAccent,
-                ),
-                onPressed: isMax
-                    ? null
-                    : () async {
-                        final messenger =
-                            ScaffoldMessenger.of(context);
-                        final last = _waterStore.lastLoggedTime;
-                        final now = DateTime.now();
-
-                        // Check logic: if never drank or >60 mins
-                        if (last == null ||
-                            now.difference(last).inMinutes >= 60) {
-                          // 🛑 AWAIT RESULT
-                          final success = await _waterStore.logWater();
-
-                          if (success) {
-                            _avatarStore.addStaminaFromWater();
-                            ProgressionEngine().awardXP(10, title: 'Hydrated (+1 Glass)', category: 'water');
-                            messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    '💧 Water logged! Stamina increased'),
-                                backgroundColor: Colors.blueAccent,
-                              ),
-                            );
-                          }
-                        } else {
-                          // ⏳ COOLDOWN
-                          final remaining = 60 - now.difference(last).inMinutes;
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  '⏳ Wait $remaining minutes to drink again'),
-                            ),
-                          );
-                        }
-
-                        if (context.mounted) setState(() {});
-                      },
-                child: Text(isMax ? 'Limit Reached' : 'I drank water',
+                onPressed: _savingWater ? null : _logGlass,
+                child: Text(_savingWater ? 'Saving…' : '+ 250 ml',
                     style: TextStyle(fontSize: 12.sp)),
               ),
             ),
-          if (isMax) ...[
-            SizedBox(height: 8.h),
-            Text(
-              'Great job! You reached your daily hydration goal. 🎉',
-              style: TextStyle(color: Colors.tealAccent, fontSize: 12.sp),
-            ),
-          ],
         ],
       ),
     );
@@ -1506,13 +1521,36 @@ class _FoodScreenState extends State<FoodScreen> {
     _confirmAndAddFoods([food]);
   }
 
-  void _confirmAndAddFoods(List<FoodItem> foods) {
+  Future<void> _confirmAndAddFoods(List<FoodItem> foods) async {
+    if (_savingFood || foods.isEmpty) return;
+    _savingFood = true;
+    try {
+      await LocalLogStore().commitMeal(
+        opId: LocalLogStore.newOpId('nutrition'),
+        localDate: LocalLogStore.todayKey(),
+        mealType: foods.first.mealType.name,
+        source: 'nutrition',
+        items: foods.map((f) => <String, dynamic>{
+          'name': f.name, 'calories': f.calories, 'protein': f.protein,
+          'carbs': f.carbs, 'fats': f.fats, 'fiber': f.fiber,
+        }).toList(),
+      );
+    } on MissingPluginException {
+      // Other platforms continue to use the local Hive path.
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save meal. Please retry.')));
+      return;
+    } finally {
+      _savingFood = false;
+    }
     for (final food in foods) {
       _nutritionStore.addFood(food);
       _healthEngine.applyFood(food);
       HistoryStore().addFood(food);
     }
 
+    if (!mounted) return;
     setState(() {
       confirmedFood = foods.first;
       _lastAddedCount = foods.length;
@@ -1747,7 +1785,7 @@ class _FoodScreenState extends State<FoodScreen> {
   // 📊 BIG CALORIE BAR
   // =============================
   Widget _calorieBar() {
-    final consumed = _nutritionStore.totalCalories;
+    final consumed = (_loggedKcal ?? _nutritionStore.totalCalories);
     final target = dailyTargetCalories;
     final remaining = (target - consumed).clamp(0, target);
     final progress = (consumed / target).clamp(0.0, 1.0);
@@ -1825,39 +1863,91 @@ class _FoodScreenState extends State<FoodScreen> {
     );
   }
 
-  Widget _shopButton() => Positioned(
-        right: 20.w,
-        bottom: 95.h,
-        child: FloatingActionButton.small(
-          heroTag: 'shop_fab',
-          backgroundColor:
-              Colors.orange.withValues(alpha: 0.85), // 🎨 FESTIVE ORANGE
-          elevation: 4,
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const PurchasesScreen()),
-          ),
-          child: const Icon(Icons.shopping_cart, color: Colors.white, size: 20),
+  // HIWT-only: Shop button pushed above the Fitness button (hidden in HIW prod).
+  Widget _shopButton() {
+    if (MediaQuery.of(context).viewInsets.bottom > 0) {
+      return const SizedBox.shrink();
+    }
+    return Positioned(
+      right: 20.w,
+      bottom: 150.h,
+      child: FloatingActionButton.small(
+        heroTag: 'shop_fab',
+        tooltip: 'Shop (HIWT)',
+        backgroundColor: Colors.orange.withValues(alpha: 0.90),
+        elevation: 4,
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PurchasesScreen()),
         ),
-      );
+        child: const Icon(Icons.shopping_cart, color: Colors.white, size: 19),
+      ),
+    );
+  }
 
-  Widget _voiceMicButton() => Positioned(
-        left: 20.w,
-        bottom: 160.h,
-        child: FloatingActionButton.small(
-          heroTag: 'voice_log_fab',
-          backgroundColor: Theme.of(context).primaryColor,
-          elevation: 4,
-          onPressed: () => showVoiceDraftSheet(
-            context,
-            source: 'app_voice',
-            onSaved: () {
-              if (mounted) setState(() {});
-            },
+  // Primary bottom-right labeled Fitness button (both HIW prod & HIWT).
+  Widget _fitnessButton() {
+    if (MediaQuery.of(context).viewInsets.bottom > 0) {
+      return const SizedBox.shrink();
+    }
+    return Positioned(
+      right: 16.w,
+      bottom: 95.h,
+      child: Semantics(
+        button: true,
+        label: 'Open Fitness',
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF00D8FF), Color(0xFF7CFF2F)],
+            ),
+            borderRadius: BorderRadius.circular(24.r),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x5500D8FF),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-          child: const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(24.r),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24.r),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FitnessShellScreen()),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.fitness_center_rounded,
+                      color: const Color(0xFF04140B),
+                      size: 19.r,
+                    ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      'Fitness',
+                      style: TextStyle(
+                        color: const Color(0xFF04140B),
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _questButton() => Positioned(
         left: 20.w,

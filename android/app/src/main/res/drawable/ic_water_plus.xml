@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:pathData="M11.5,2.5C11.5,2.5 5,10.2 5,14.8C5,18.5 7.9,21.5 11.5,21.5C15.1,21.5 18,18.5 18,14.8C18,10.2 11.5,2.5 11.5,2.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="11.5"
+                android:startY="2.5"
+                android:endX="11.5"
+                android:endY="21.5"
+                android:type="linear">
+                <item android:offset="0" android:color="#7DF9FF" />
+                <item android:offset="1" android:color="#0284C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M8.6,14.6C8.6,16.5 9.8,18.1 11.5,18.3C10.1,18.1 9.5,16.8 9.6,14.8C9.7,13.6 10.4,12.2 10.8,11.6C9.6,12.5 8.6,13.5 8.6,14.6Z" />
+    <!-- Crisp + badge -->
+    <path
+        android:fillColor="#E0F7FF"
+        android:pathData="M18,4.2h1.6v2.2h2.2V8h-2.2v2.2H18V8h-2.2V6.4H18z" />
+</vector>

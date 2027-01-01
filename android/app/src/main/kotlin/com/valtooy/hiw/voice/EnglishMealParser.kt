@@ -350,7 +350,10 @@ object EnglishMealParser {
         }.coerceAtLeast(1)
 
         val factor = weightG / 100.0
-        val needsQty = !hasExplicitQty && match.requiresQty == 1
+        val exactGlobal = match.tier != "global_3.5m" ||
+            match.name.equals(namePart.trim(), ignoreCase = true) ||
+            match.name.equals(query.trim(), ignoreCase = true)
+        val needsQty = (!hasExplicitQty && match.requiresQty == 1) || !exactGlobal
 
         return DraftFood(
             name = match.name,

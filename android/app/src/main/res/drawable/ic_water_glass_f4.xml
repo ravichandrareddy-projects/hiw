@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Frame 4: Water pumps UP high (~72%) with vibrant wave + rising bubbles -->
+    <path
+        android:fillColor="#D900D8FF"
+        android:pathData="M8.8,15.6C11.5,14.2 14.0,16.4 16.0,15.3C18.6,14.0 20.8,16.2 23.2,15.4L21.6,26.8C21.5,27.5 20.9,28.0 20.2,28.0H11.8C11.1,28.0 10.5,27.5 10.4,26.8Z" />
+    <path
+        android:pathData="M9.1,15.6C11.5,14.3 14.0,16.3 16.0,15.3C18.5,14.1 20.8,16.2 22.9,15.4"
+        android:strokeColor="#EECCF7FF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#BBFFFFFF"
+        android:pathData="M13.5,23.2A1.0,1.0 0,1 0,15.5 23.2A1.0,1.0 0,0 0,13.5 23.2ZM17.6,20.0A0.9,0.9 0,1 0,19.4 20.0A0.9,0.9 0,0 0,17.6 20.0Z" />
+    <path
+        android:fillColor="#18E0F7FF"
+        android:strokeColor="#EE80F0FF"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round"
+        android:pathData="M7.6,12.5H24.4L22.5,27.1C22.4,28.2 21.4,29.0 20.3,29.0H11.7C10.6,29.0 9.6,28.2 9.5,27.1Z" />
+    <path
+        android:pathData="M10.8,14.5L11.7,25.5"
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round" />
+</vector>

@@ -106,9 +106,7 @@ class DefaultBackground extends StatelessWidget {
       finalColors = [c, c2];
     }
 
-    return AnimatedContainer(
-      duration: const Duration(seconds: 1), // Faster response for dev tools
-      curve: Curves.easeInOut,
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -118,11 +116,16 @@ class DefaultBackground extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          AnimatedSwitcher(
-            duration: const Duration(seconds: 2),
-            child: animation,
+          // Isolate animated sky from foreground scroll lists so 60/120Hz
+          // background frames never trigger repaints on Settings/Food tiles.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: animation,
+              ),
+            ),
           ),
-          child,
+          RepaintBoundary(child: child),
         ],
       ),
     );

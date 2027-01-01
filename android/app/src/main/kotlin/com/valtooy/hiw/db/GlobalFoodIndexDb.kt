@@ -3,7 +3,6 @@ package com.valtooy.hiw.db
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
-import java.io.FileOutputStream
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.zip.GZIPInputStream
@@ -14,7 +13,7 @@ import kotlin.math.roundToInt
  *
  * Low-end guarantees (3-4 GB RAM devices):
  * - NEVER extracts or loads millions of rows into RAM when the widget starts.
- * - Extracts lazily from flutter_assets/assets/food_data/hiw_food_index_35m.db.gz
+ * - Streams compressed JSON into a local search index
  *   using atomic temp-file swap + free-space check.
  * - Opens SQLiteDatabase.OPEN_READONLY and queries via external-content FTS4 (< 50 ms typical).
  * - Exposes genuine vs AI-estimate status (`isEstimated`) transparently.
@@ -57,10 +56,9 @@ class GlobalFoodIndexDb private constructor(private val appContext: Context) {
     }
 
     companion object {
-        private const val ASSET_GZ = "flutter_assets/assets/food_data/hiw_food_index_35m.db.gz"
         private const val DIR_NAME = "food_index"
         private const val DB_FILE_NAME = "hiw_food_index_35m.db"
-        private const val TMP_FILE_NAME = "hiw_food_index_35m.db.tmp"
+        private const val TMP_FILE_NAME = "hiw_food_index_35m-json-v1.tmp"
         private const val MIN_FREE_BYTES = 600L * 1024L * 1024L // actual DB ~477 MB + safety headroom
 
         @Volatile
@@ -117,6 +115,7 @@ class GlobalFoodIndexDb private constructor(private val appContext: Context) {
      * Triggers lazy background extraction (safe to call multiple times).
      * Never call this from the widget render path.
      */
+    @Synchronized
     fun ensureExtractedAsync(onDone: ((Boolean, String?) -> Unit)? = null) {
         if (isExtracted()) {
             val ok = openIfReady() != null
@@ -136,40 +135,96 @@ class GlobalFoodIndexDb private constructor(private val appContext: Context) {
         }
     }
 
+    // Each chunk commits its own checkpoint. Android may kill a background
+    // process during setup, so resume without replaying millions of rows.
+    private fun importTable(db: SQLiteDatabase, table: String, rows: Int, types: String) {
+        val parts = (rows + 49999) / 50000
+        val start = android.database.DatabaseUtils.longForQuery(
+            db, "SELECT COALESCE(MAX(next_part),0) FROM progress WHERE name=?", arrayOf(table)
+        ).toInt()
+        val params = List(types.length) { "?" }.joinToString(",")
+        db.compileStatement("INSERT INTO $table VALUES($params)").use { insert ->
+            for (part in start until parts) {
+                db.beginTransaction()
+                try {
+                    val path = "flutter_assets/assets/food_index_json/$table-$part.json.gz"
+                    var count = 0
+                    appContext.assets.open(path).use { source ->
+                        GZIPInputStream(source, 65536).bufferedReader().use { reader ->
+                            android.util.JsonReader(reader).use { json ->
+                                json.beginArray()
+                                while (json.hasNext()) {
+                                    json.beginArray()
+                                    for (i in types.indices) {
+                                        if (json.peek() == android.util.JsonToken.NULL) {
+                                            json.nextNull()
+                                            insert.bindNull(i + 1)
+                                        } else when (types[i]) {
+                                            's' -> insert.bindString(i + 1, json.nextString())
+                                            'i' -> insert.bindLong(i + 1, json.nextLong())
+                                            else -> insert.bindDouble(i + 1, json.nextDouble())
+                                        }
+                                    }
+                                    json.endArray()
+                                    insert.execute()
+                                    count++
+                                }
+                                json.endArray()
+                                check(json.peek() == android.util.JsonToken.END_DOCUMENT)
+                            }
+                        }
+                    }
+                    check(count == minOf(50000, rows - part * 50000))
+                    db.execSQL("INSERT OR REPLACE INTO progress VALUES(?,?)", arrayOf<Any>(table, part + 1))
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+            }
+        }
+        check(android.database.DatabaseUtils.queryNumEntries(db, table) == rows.toLong())
+    }
+
+    private fun buildIndex(tmp: File) {
+        SQLiteDatabase.openOrCreateDatabase(tmp, null).use { db ->
+            db.disableWriteAheadLogging()
+            db.execSQL("CREATE TABLE IF NOT EXISTS progress(name TEXT PRIMARY KEY,next_part INTEGER)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS countries(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS foods(id INTEGER PRIMARY KEY,name TEXT,country_id INTEGER,kcal REAL,carbs REAL,protein REAL,fats REAL,fiber REAL,serving_g INTEGER,is_est INTEGER,diet INTEGER,is_regional INTEGER)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS food_micros(food_id INTEGER PRIMARY KEY,vit_a REAL,vit_c REAL,vit_b6 REAL,ca REAL,fe REAL,k REAL,mg REAL,na REAL,zn REAL)")
+            importTable(db, "meta", 6, "ss")
+            importTable(db, "countries", 242, "is")
+            importTable(db, "foods", 3499998, "isidddddiiii")
+            importTable(db, "food_micros", 3023950, "iddddddddd")
+            db.beginTransaction()
+            try {
+                db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS foods_fts USING fts4(content='foods', name, tokenize=unicode61)")
+                db.execSQL("INSERT INTO foods_fts(foods_fts) VALUES('rebuild')")
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+    }
+
     private fun extractBlocking(): Boolean {
         val target = dbFile()
         if (isExtracted()) return openIfReady() != null
+        val tmp = File(target.parentFile, TMP_FILE_NAME)
         val freeBytes = target.parentFile?.usableSpace ?: 0L
-        if (freeBytes in 1 until MIN_FREE_BYTES) {
-            lastError = "Low storage: need ~450 MB free to unpack the 3.5M global food index."
+        if (freeBytes + tmp.length() < MIN_FREE_BYTES) {
+            lastError = "Free 600 MB for the offline food search index."
             return false
         }
-        val tmp = File(target.parentFile, TMP_FILE_NAME)
         return try {
-            appContext.assets.open(ASSET_GZ).use { rawIn ->
-                GZIPInputStream(rawIn, 64 * 1024).use { gzIn ->
-                    FileOutputStream(tmp).use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = gzIn.read(buf)
-                            if (n <= 0) break
-                            out.write(buf, 0, n)
-                        }
-                        out.flush()
-                        try {
-                            out.fd.sync()
-                        } catch (_: Throwable) {
-                        }
-                    }
-                }
-            }
-            if (!tmp.renameTo(target)) {
-                tmp.copyTo(target, overwrite = true)
-                tmp.delete()
-            }
+            buildIndex(tmp)
+            check(tmp.renameTo(target)) { "Could not publish food index" }
             openIfReady() != null
         } catch (e: Throwable) {
-            tmp.delete()
+            if (e is android.database.sqlite.SQLiteDatabaseCorruptException) {
+                SQLiteDatabase.deleteDatabase(tmp)
+            }
             lastError = e.message ?: "Global index asset unavailable."
             false
         }
@@ -201,6 +256,7 @@ class GlobalFoodIndexDb private constructor(private val appContext: Context) {
         val ftsQuery = buildFtsQuery(query) ?: return emptyList()
         val safeLimit = limit.coerceIn(1, 50)
         val out = mutableListOf<GlobalFoodRow>()
+        val qNorm = query.lowercase(Locale.ENGLISH).trim()
         val sql = """
             SELECT f.id, f.name, c.name, f.kcal, f.carbs, f.protein, f.fats, f.fiber,
                    COALESCE(f.serving_g, 100), f.is_est, f.is_regional, f.diet
@@ -208,11 +264,17 @@ class GlobalFoodIndexDb private constructor(private val appContext: Context) {
             JOIN foods f ON f.id = foods_fts.rowid
             JOIN countries c ON c.id = f.country_id
             WHERE foods_fts MATCH ?
-            ORDER BY f.is_regional DESC, f.is_est ASC, LENGTH(f.name) ASC
+            ORDER BY
+                CASE WHEN LOWER(f.name) = ? THEN 0
+                     WHEN LOWER(f.name) LIKE ? THEN 1
+                     ELSE 2 END ASC,
+                f.is_regional DESC,
+                f.is_est ASC,
+                LENGTH(f.name) ASC
             LIMIT ?
         """.trimIndent()
         try {
-            db.rawQuery(sql, arrayOf(ftsQuery, safeLimit.toString())).use { c ->
+            db.rawQuery(sql, arrayOf(ftsQuery, qNorm, "$qNorm %", safeLimit.toString())).use { c ->
                 while (c.moveToNext()) {
                     out.add(
                         GlobalFoodRow(

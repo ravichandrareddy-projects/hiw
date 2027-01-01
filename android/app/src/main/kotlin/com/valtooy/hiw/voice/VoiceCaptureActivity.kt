@@ -45,7 +45,7 @@ class VoiceCaptureActivity : Activity() {
     private lateinit var txtStatus: TextView
     private lateinit var chronometer: Chronometer
     private lateinit var meterBox: LinearLayout
-    private lateinit var rmsBar: ProgressBar
+    private lateinit var rmsBar: SpeechMeter
     private lateinit var inputBox: EditText
     private lateinit var reviewBox: LinearLayout
     private lateinit var txtReviewMeta: TextView
@@ -179,7 +179,7 @@ class VoiceCaptureActivity : Activity() {
         inputBox.visibility = View.GONE
         reviewBox.visibility = View.GONE
         meterBox.visibility = if (reduceMotion) View.GONE else View.VISIBLE
-        rmsBar.progress = 8
+        rmsBar.reset()
         txtStatus.text = "Listening ($locale, offline)…"
 
         val startElapsed = SystemClock.elapsedRealtime()
@@ -210,7 +210,7 @@ class VoiceCaptureActivity : Activity() {
 
             override fun onRmsChanged(level: Float) {
                 if (!reduceMotion) {
-                    rmsBar.progress = (level * 100f).roundToInt().coerceIn(4, 100)
+                    rmsBar.sample(level)
                 }
             }
 
@@ -411,6 +411,15 @@ class VoiceCaptureActivity : Activity() {
             waterMl = draft.totalWaterMl,
             clearDraft = true
         )
+        // Automatically open the main app so Dinner, macros, History & Avatar sync & display immediately.
+        try {
+            startActivity(
+                Intent(this, com.valtooy.hiw.MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+            )
+        } catch (_: Throwable) {
+        }
         finish()
     }
 

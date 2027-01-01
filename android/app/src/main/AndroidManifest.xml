@@ -87,7 +87,7 @@
         <!-- 4x2 Resizable home-screen widget (isolated per flavor via packageName) -->
         <receiver
             android:name=".widget.HiwWidgetProvider"
-            android:exported="true"
+            android:exported="false"
             android:label="${widgetLabel}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -138,6 +138,7 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <!-- Google Lens / Google Search app -->
         <package android:name="com.google.android.googlequicksearchbox" />
         <!-- Generic image share -->

@@ -95,16 +95,6 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
     });
   }
 
-  String _formatCount(int n) {
-    final s = n.toString();
-    final buf = StringBuffer();
-    for (int i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
-
   List<FoodSearchHit> get _filtered => _hits;
 
   void _openResult(FoodSearchHit hit) {
@@ -125,11 +115,8 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
   Widget build(BuildContext context) {
     final t = HiwTheme.of(context);
     final list = _filtered;
-    final db = FoodNutritionDatabase();
-    final totalCount =
-        db.totalDatabaseCount > 2790 ? db.totalDatabaseCount : 1000000;
-    final formattedTotal =
-        totalCount >= 990000 ? '1M' : _formatCount(totalCount);
+    // Reflects the bundled 3.5M Global Food Nutrition index (3,499,998 rows / 242 countries).
+    const formattedTotal = '3.5M';
 
     const cream = Color(0xFFF5EDE0);
     const creamInk = Color(0xFF2A211A);
@@ -267,7 +254,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                             size: 13.sp, color: t.accentColor),
                         SizedBox(width: 4.w),
                         Text(
-                          '$formattedTotal+ Verified Food Index ↑',
+                          '$formattedTotal Verified Food Index ↑',
                           style: TextStyle(
                             color: t.accentColor,
                             fontWeight: FontWeight.w700,
@@ -298,22 +285,41 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                       style: TextStyle(
                           color: t.inkColor, fontSize: 15.sp),
                       decoration: InputDecoration(
-                        hintText: 'Search $formattedTotal+ verified foods (dosa, burger, salad...)',
+                        hintText: 'Search $formattedTotal verified foods or tap mic...',
                         hintStyle: TextStyle(
                             color: t.mutedColor, fontSize: 14.sp),
                         prefixIcon: Icon(Icons.search_rounded,
                             color: t.mutedColor),
-                        suffixIcon: _ctrl.text.isEmpty
-                            ? IconButton(
-                                tooltip: 'Log by voice (English offline)',
-                                icon: Icon(Icons.mic_rounded,
-                                    color: t.accentColor),
-                                onPressed: () => showVoiceDraftSheet(
-                                  context,
-                                  source: 'search_voice',
+                        suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Padding(
+                                padding: EdgeInsets.only(right: 4.w),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(20.r),
+                                  onTap: () => showVoiceDraftSheet(
+                                    context,
+                                    source: 'search_voice',
+                                  ),
+                                  child: Tooltip(
+                                    message: 'Record meal by voice (English offline)',
+                                    child: Container(
+                                      padding: EdgeInsets.all(7.r),
+                                      decoration: BoxDecoration(
+                                        color: t.accentColor.withValues(alpha: 0.16),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: t.accentColor.withValues(alpha: 0.45),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.mic_rounded,
+                                        color: t.accentColor,
+                                        size: 20.sp,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              )
-                            : IconButton(
+                              ),
+                              if (_ctrl.text.isNotEmpty) IconButton(
                                 icon: Icon(Icons.close_rounded,
                                     color: t.mutedColor),
                                 onPressed: () {
@@ -324,6 +330,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                                   });
                                 },
                               ),
+                        ]),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(
                             horizontal: 8.w, vertical: 14.h),
@@ -429,7 +436,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                             ),
                             SizedBox(height: 10.h),
                             Text(
-                              'Type to search $formattedTotal+ verified foods ↑',
+                              'Type or tap mic to search $formattedTotal verified foods',
                               style: TextStyle(
                                   color: t.inkColor,
                                   fontWeight: FontWeight.w600,
@@ -437,7 +444,7 @@ class _FoodTextSearchScreenState extends State<FoodTextSearchScreen> {
                             ),
                             SizedBox(height: 4.h),
                             Text(
-                              'Global nutrition index across ${db.categories.isNotEmpty ? db.categories.length : 41} countries & Indian regional dishes',
+                              'Global nutrition index across 242 countries & Indian regional dishes',
                               style: TextStyle(
                                   color: t.mutedColor,
                                   fontSize: 11.5.sp),

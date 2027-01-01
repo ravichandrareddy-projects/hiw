@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <!-- Warm smiling avatar badge for the right speaking card -->
+    <path android:pathData="M14,2A12,12 0,1 0,26 14A12,12 0,0 0,14 2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="12"
+                android:centerY="10"
+                android:gradientRadius="14"
+                android:type="radial">
+                <item android:offset="0" android:color="#FFF176" />
+                <item android:offset="0.7" android:color="#FFC107" />
+                <item android:offset="1" android:color="#FF8F00" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Happy eyes -->
+    <path
+        android:pathData="M8.5,11.8C8.9,10.2 10.9,10.2 11.3,11.8"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M16.7,11.8C17.1,10.2 19.1,10.2 19.5,11.8"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
+    <!-- Big joyful open smile -->
+    <path
+        android:fillColor="#4E1F14"
+        android:pathData="M8.3,14.8C8.3,14.4 8.7,14.1 9.1,14.1H18.9C19.3,14.1 19.7,14.4 19.7,14.8C19.7,18.2 17.2,20.8 14,20.8C10.8,20.8 8.3,18.2 8.3,14.8Z" />
+    <path
+        android:fillColor="#FF5F6D"
+        android:pathData="M10.9,19.1C11.7,17.8 12.8,17.3 14,17.3C15.2,17.3 16.3,17.8 17.1,19.1C16.2,19.9 15.1,20.3 14,20.3C12.9,20.3 11.8,19.9 10.9,19.1Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9.7,14.7H18.3V15.7C18.3,15.9 18.1,16.1 17.9,16.1H10.1C9.9,16.1 9.7,15.9 9.7,15.7Z" />
+</vector>

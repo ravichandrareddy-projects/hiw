@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="26dp"
+    android:viewportWidth="72"
+    android:viewportHeight="26">
+    <!-- Frame 1: calm breathing voice waveform matching HIW cyan-to-lime palette -->
+    <path android:strokeColor="#FF00D8FF" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M6,11.5V14.5" />
+    <path android:strokeColor="#FF1BE3C9" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M12,9.0V17.0" />
+    <path android:strokeColor="#FF3DFF8B" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M18,6.0V20.0" />
+    <path android:strokeColor="#FF7CFF2F" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M24,9.5V16.5" />
+    <path android:strokeColor="#FFA5FF4D" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M30,11.5V14.5" />
+    <path android:strokeColor="#FF7CFF2F" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M36,7.5V18.5" />
+    <path android:strokeColor="#FF3DFF8B" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M42,10.5V15.5" />
+    <path android:strokeColor="#FF7CFF2F" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M48,5.0V21.0" />
+    <path android:strokeColor="#FFA5FF4D" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M54,8.0V18.0" />
+    <path android:strokeColor="#FF3DFF8B" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M60,10.5V15.5" />
+    <path android:strokeColor="#FF00D8FF" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M66,12.0V14.0" />
+</vector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:oneshot="false">
+    <item android:drawable="@drawable/ic_water_glass_f1" android:duration="160" />
+    <item android:drawable="@drawable/ic_water_glass_f2" android:duration="140" />
+    <item android:drawable="@drawable/ic_water_glass_f3" android:duration="130" />
+    <item android:drawable="@drawable/ic_water_glass_f4" android:duration="190" />
+    <item android:drawable="@drawable/ic_water_glass_f5" android:duration="190" />
+    <item android:drawable="@drawable/ic_water_glass_f6" android:duration="200" />
+</animation-list>

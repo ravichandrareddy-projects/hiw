@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Frame 1: drop forming near top above transparent glass, calm water ~42% -->
+    <path
+        android:fillColor="#FF38E8FF"
+        android:pathData="M16,2.2C16,2.2 13.7,5.2 13.7,6.7C13.7,8.0 14.7,9.0 16,9.0C17.3,9.0 18.3,8.0 18.3,6.7C18.3,5.2 16,2.2 16,2.2Z" />
+    <!-- Water inside transparent glass -->
+    <path
+        android:fillColor="#B300C8FF"
+        android:pathData="M9.6,20.0C12.2,19.4 14.5,20.6 16.0,20.1C18.2,19.4 20.4,20.3 22.4,19.9L21.6,26.8C21.5,27.5 20.9,28.0 20.2,28.0H11.8C11.1,28.0 10.5,27.5 10.4,26.8Z" />
+    <!-- Surface highlight -->
+    <path
+        android:pathData="M10.0,20.0C12.2,19.5 14.6,20.5 16.0,20.0C18.0,19.4 20.3,20.2 22.1,19.9"
+        android:strokeColor="#CC99F6FF"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+    <!-- Transparent glass tumbler rim & walls -->
+    <path
+        android:fillColor="#18E0F7FF"
+        android:strokeColor="#CC80E8FF"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round"
+        android:pathData="M7.6,12.5H24.4L22.5,27.1C22.4,28.2 21.4,29.0 20.3,29.0H11.7C10.6,29.0 9.6,28.2 9.5,27.1Z" />
+    <path
+        android:pathData="M10.8,14.5L11.7,25.5"
+        android:strokeColor="#55FFFFFF"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round" />
+</vector>

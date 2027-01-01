@@ -17,12 +17,75 @@ class MainActivity : FlutterActivity() {
     private var voiceBridge: VoiceBridge? = null
     private var dbBridge: LocalDbBridge? = null
 
+    private var speech: android.speech.tts.TextToSpeech? = null
+    private var speechReady = false
+    private var pendingRead: MethodChannel.Result? = null
+
+    private fun readSummary(text: String, result: MethodChannel.Result) {
+        if (pendingRead != null || text.isBlank()) { result.success(false); return }
+        if (speechReady) {
+            result.success(speech?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                null, "hiw-summary") == android.speech.tts.TextToSpeech.SUCCESS)
+            return
+        }
+        pendingRead = result
+        speech = android.speech.tts.TextToSpeech(this) { code ->
+            runOnUiThread {
+                val reply = pendingRead ?: return@runOnUiThread
+                pendingRead = null
+                val engine = speech
+                val voice = if (code == android.speech.tts.TextToSpeech.SUCCESS)
+                    engine?.voices?.filter { !it.isNetworkConnectionRequired && it.locale.language == "en" }
+                        ?.maxByOrNull { if (it.locale.country == "IN") 2 else if (it.locale.country == "US") 1 else 0 }
+                    else null
+                speechReady = voice != null && engine?.setVoice(voice) == android.speech.tts.TextToSpeech.SUCCESS
+                if (speechReady) readSummary(text, reply) else {
+                    engine?.shutdown()
+                    speech = null
+                    reply.success(false)
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        pendingRead?.success(false)
+        pendingRead = null
+        speech?.shutdown()
+        speech = null
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
         // Register flavor-isolated offline English STT + single-writer SQLite bridges.
         voiceBridge = VoiceBridge(this).also { it.register(flutterEngine) }
         dbBridge = LocalDbBridge(this).also { it.register(flutterEngine) }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hiw/home_widget")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "read") {
+                    readSummary(call.arguments as? String ?: "", result)
+                } else if (call.method == "silence") {
+                    pendingRead?.success(false)
+                    if (pendingRead != null) { speech?.shutdown(); speech = null }
+                    pendingRead = null
+                    speech?.stop()
+                    result.success(true)
+                } else if (call.method != "pin") {
+                    result.notImplemented()
+                } else if (android.os.Build.VERSION.SDK_INT < 26) {
+                    result.success(false)
+                } else {
+                    val manager = android.appwidget.AppWidgetManager.getInstance(this)
+                    val provider = android.content.ComponentName(this, com.valtooy.hiw.widget.HiwWidgetProvider::class.java)
+                    result.success(runCatching {
+                        manager.isRequestPinAppWidgetSupported &&
+                            manager.requestPinAppWidget(provider, null, null)
+                    }.getOrDefault(false))
+                }
+            }
 
         // Keep widget summary fresh whenever the app opens or resumes.
         HiwLocalDb.get(this).refreshWidgetSnapshotAndNotify(widgetMode = "today")

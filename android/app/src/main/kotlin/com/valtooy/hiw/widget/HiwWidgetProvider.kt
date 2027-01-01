@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.View
 import android.widget.RemoteViews
 import com.valtooy.hiw.MainActivity
@@ -20,27 +21,27 @@ import com.valtooy.hiw.voice.VoiceCaptureActivity
 import com.valtooy.hiw.voice.VoiceForegroundService
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
  * Hardened pure-Kotlin 4x2 home-screen widget (PRD §3 W1, Phases 5 & 6).
  *
+ * HIW logo-styled obsidian dashboard with glowing cyan-to-lime border:
+ * - Top: Brand leaf + HIW/HIWT + TODAY badge + privacy toggle + Food/Water segmented tabs.
+ * - Food tab: Live flaming calorie icon + % bar, Protein card box, Live dripping water glass box.
+ * - Water tab: Large live water glass + ml progress bar + 1h check-in status + cup-size picker (150/250/350/500 ml).
+ * - Bottom dock: Quick water button (user-selected step), Type meal pill, Live waveform voice recorder card.
+ *
  * Security:
  * - Every internal action PendingIntent is FLAG_IMMUTABLE and carries a per-install secret token.
- * - Rejects spoofed external broadcasts targeting widget actions.
  * - Isolated per flavor via context.packageName (HIW vs HIWT never affect each other).
- *
- * Reliability:
- * - Reads only atomic widget_summary.json (< 2 KB) — zero Flutter VM or 3.5M DB load.
- * - Preserves pending drafts across unrelated refreshes and handles expiry gracefully.
- * - Auto-returns SAVED -> TODAY after 6 s via one-shot AlarmManager broadcast (zero polling).
- * - Commits combined foods + water under the draft's persistent stable opId (atomic commitBundle).
- * - Blocks one-tap Confirm when any food is unmatched or missing quantity.
  */
 class HiwWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val AUTO_RETURN_REQ = 199
+        private const val WATER_REMINDER_REQ = 200
 
         fun refreshAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
@@ -49,23 +50,40 @@ class HiwWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val snapshot = WidgetSnapshotStore.read(context)
             val mode = snapshot?.optString("mode", "today") ?: "today"
+            val nowMs = System.currentTimeMillis()
             if (mode == "saved") {
                 val until = snapshot?.optLong("savedUntilMs", 0L) ?: 0L
-                if (until > System.currentTimeMillis()) {
-                    scheduleAutoReturnToday(context, until)
+                if (until > nowMs) {
+                    scheduleOneShotRefresh(context, until, AUTO_RETURN_REQ)
                 }
+            }
+            val nextWaterDueMs = snapshot?.optLong("nextWaterDueMs", 0L) ?: 0L
+            if (nextWaterDueMs > nowMs) {
+                scheduleOneShotRefresh(context, nextWaterDueMs + 1_000L, WATER_REMINDER_REQ)
             }
             for (id in ids) {
                 mgr.updateAppWidget(id, buildRemoteViews(context, snapshot))
             }
         }
 
-        private fun scheduleAutoReturnToday(context: Context, triggerAtWallMs: Long) {
+        private fun scheduleOneShotRefresh(context: Context, triggerAtWallMs: Long, reqCode: Int) {
             try {
                 val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-                val pi = broadcastPi(context, HiwWidgetActions.returnToday(context), AUTO_RETURN_REQ)
+                val pi = broadcastPi(context, HiwWidgetActions.returnToday(context), reqCode)
                 am.set(AlarmManager.RTC, triggerAtWallMs, pi)
             } catch (_: Throwable) {
+            }
+        }
+
+        private fun isReducedMotion(context: Context): Boolean {
+            return try {
+                Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                ) == 0f
+            } catch (_: Throwable) {
+                false
             }
         }
 
@@ -79,13 +97,15 @@ class HiwWidgetProvider : AppWidgetProvider() {
             context: Context,
             action: String,
             reqCode: Int,
-            extraOpId: String? = null
+            extraOpId: String? = null,
+            extraWaterMl: Int? = null
         ): PendingIntent {
             val token = HiwLocalDb.get(context).getOrCreateActionToken()
             val intent = Intent(context, HiwWidgetProvider::class.java).apply {
                 this.action = action
                 putExtra(HiwWidgetActions.EXTRA_TOKEN, token)
                 if (extraOpId != null) putExtra(HiwWidgetActions.EXTRA_OP_ID, extraOpId)
+                if (extraWaterMl != null) putExtra(HiwWidgetActions.EXTRA_WATER_ML, extraWaterMl)
             }
             return PendingIntent.getBroadcast(context, reqCode, intent, immFlags())
         }
@@ -118,17 +138,27 @@ class HiwWidgetProvider : AppWidgetProvider() {
             val isStaleDate = snapDate != todayKey
 
             val eatenKcal = if (isStaleDate) 0 else snapshot?.optInt("eatenKcal", 0) ?: 0
-            val targetKcal = snapshot?.optInt("targetKcal", 2000) ?: 2000
+            val targetKcal = (snapshot?.optInt("targetKcal", 2000) ?: 2000).coerceAtLeast(1)
             val proteinG = if (isStaleDate) 0.0 else snapshot?.optDouble("proteinG", 0.0) ?: 0.0
+            val targetProteinG = (snapshot?.optInt("targetProteinG", 120) ?: 120).coerceAtLeast(1)
             val waterMl = if (isStaleDate) 0 else snapshot?.optInt("waterMl", 0) ?: 0
+            val targetWaterMl = (snapshot?.optInt("targetWaterMl", 2500) ?: 2500).coerceAtLeast(1)
+            val quickWaterMl = (snapshot?.optInt("quickWaterMl", 250) ?: 250).coerceIn(50, 1000)
+            val nextWaterDueMs = snapshot?.optLong("nextWaterDueMs", 0L) ?: 0L
+            val activeTab = if (snapshot?.optString("widgetTab", "food") == "water") "water" else "food"
             val privacyHidden = snapshot?.optBoolean("privacyHidden", false) ?: false
+            val animsOn = (snapshot?.optBoolean("animEnabled", true) ?: true) && !isReducedMotion(context)
+
+            val nowMs = System.currentTimeMillis()
+            val waterDue = nextWaterDueMs <= nowMs
+            val minsLeft = if (waterDue) 0 else ceil((nextWaterDueMs - nowMs) / 60_000.0).toInt().coerceIn(1, 60)
 
             val rawMode = snapshot?.optString("mode", "today") ?: "today"
             val savedUntil = snapshot?.optLong("savedUntilMs", 0L) ?: 0L
             val draft = snapshot?.optJSONObject("draft")
             val sleepActive = snapshot?.optJSONObject("sleep") != null
 
-            val effectiveSaved = rawMode == "saved" && (savedUntil == 0L || savedUntil > System.currentTimeMillis())
+            val effectiveSaved = rawMode == "saved" && (savedUntil == 0L || savedUntil > nowMs)
 
             // Active states always override bedtime suggestions.
             val mode = when {
@@ -149,29 +179,99 @@ class HiwWidgetProvider : AppWidgetProvider() {
             rv.setViewVisibility(R.id.state_unavailable, if (mode == "unavailable") View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.state_bedtime, if (mode == "bedtime") View.VISIBLE else View.GONE)
 
-            // 1. TODAY
+            // Live animated vs static icons (respects widget anim toggle & reduced motion)
+            val animVis = if (animsOn) View.VISIBLE else View.GONE
+            val staticVis = if (animsOn) View.GONE else View.VISIBLE
+            rv.setViewVisibility(R.id.anim_flame_view, animVis)
+            rv.setViewVisibility(R.id.static_flame_view, staticVis)
+            rv.setViewVisibility(R.id.anim_water_glass_view, animVis)
+            rv.setViewVisibility(R.id.static_water_glass_view, staticVis)
+            rv.setViewVisibility(R.id.anim_water_tab_glass, animVis)
+            rv.setViewVisibility(R.id.static_water_tab_glass, staticVis)
+            rv.setViewVisibility(R.id.anim_wave_view, animVis)
+            rv.setViewVisibility(R.id.static_wave_view, staticVis)
+
+            // Segmented header tabs: Food | Water
+            val isFood = activeTab == "food"
+            rv.setViewVisibility(R.id.panel_food, if (isFood) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.panel_water, if (!isFood) View.VISIBLE else View.GONE)
+            rv.setInt(R.id.tab_food, "setBackgroundResource", if (isFood) R.drawable.bg_widget_tab_active else 0)
+            rv.setInt(R.id.tab_water, "setBackgroundResource", if (!isFood) R.drawable.bg_widget_tab_water_active else 0)
+            rv.setTextColor(R.id.txt_tab_food, if (isFood) 0xFF041A0E.toInt() else 0xFFCBE7F2.toInt())
+            rv.setTextColor(R.id.txt_tab_water, if (!isFood) 0xFFFFFFFF.toInt() else 0xFFCBE7F2.toInt())
+
+            rv.setOnClickPendingIntent(R.id.tab_food, broadcastPi(context, HiwWidgetActions.tabFood(context), 150))
+            rv.setOnClickPendingIntent(R.id.tab_water, broadcastPi(context, HiwWidgetActions.tabWater(context), 151))
+            rv.setOnClickPendingIntent(R.id.water_box_tap, broadcastPi(context, HiwWidgetActions.tabWater(context), 151))
+
+            // 1. TODAY — Food & Water metrics
             if (privacyHidden) {
-                rv.setTextViewText(R.id.txt_calories, "•••• kcal")
-                rv.setTextViewText(R.id.txt_macros, "Protein ••g  •  Water ••••")
+                rv.setTextViewText(R.id.txt_calories, "••••")
+                rv.setTextViewText(R.id.txt_calories_goal, "/ hidden")
+                rv.setProgressBar(R.id.prog_calories, 100, 0, false)
+                rv.setTextViewText(R.id.txt_kcal_pct, "--")
+                rv.setTextViewText(R.id.txt_protein, "•• g")
+                rv.setTextViewText(R.id.txt_protein_goal, "")
+                rv.setTextViewText(R.id.txt_water_value, "••• ml")
+                rv.setTextViewText(R.id.txt_water_tab_ml, "••••")
+                rv.setTextViewText(R.id.txt_water_tab_goal, "/ hidden")
+                rv.setProgressBar(R.id.prog_water, 100, 0, false)
                 rv.setImageViewResource(R.id.btn_privacy_toggle, R.drawable.ic_eye_off)
             } else {
-                val waterStr = if (waterMl >= 1000) {
-                    val liters = (waterMl / 100.0).roundToInt() / 10.0
-                    "$liters L"
-                } else {
-                    "$waterMl ml"
-                }
-                rv.setTextViewText(R.id.txt_calories, "$eatenKcal / $targetKcal kcal")
-                rv.setTextViewText(
-                    R.id.txt_macros,
-                    "Protein ${proteinG.roundToInt()}g  •  Water $waterStr"
-                )
+                val pInt = proteinG.roundToInt()
+                val kcalPct = ((eatenKcal * 100.0) / targetKcal).roundToInt().coerceIn(0, 100)
+                val waterPct = ((waterMl * 100.0) / targetWaterMl).roundToInt().coerceIn(0, 100)
+                rv.setTextViewText(R.id.txt_calories, "$eatenKcal")
+                rv.setTextViewText(R.id.txt_calories_goal, "/ $targetKcal kcal")
+                rv.setProgressBar(R.id.prog_calories, 100, kcalPct, false)
+                rv.setTextViewText(R.id.txt_kcal_pct, "$kcalPct%")
+                rv.setTextViewText(R.id.txt_protein, "$pInt g")
+                rv.setTextViewText(R.id.txt_protein_goal, "/${targetProteinG}g")
+                rv.setTextViewText(R.id.txt_water_value, "$waterMl ml")
+                rv.setTextViewText(R.id.txt_water_tab_ml, "$waterMl")
+                rv.setTextViewText(R.id.txt_water_tab_goal, "/ $targetWaterMl ml")
+                rv.setProgressBar(R.id.prog_water, 100, waterPct, false)
                 rv.setImageViewResource(R.id.btn_privacy_toggle, R.drawable.ic_eye)
             }
+
+            // Hourly hydration check-in indicator (logging itself is NEVER blocked!)
+            rv.setViewVisibility(R.id.dot_water_due, if (waterDue) View.VISIBLE else View.GONE)
+            rv.setTextViewText(
+                R.id.txt_water_reminder,
+                if (waterDue) "Hourly update ready • tap +$quickWaterMl ml" else "Next 1h reward in ${minsLeft}m • log anytime"
+            )
+            rv.setTextViewText(
+                R.id.btn_quick_water,
+                if (waterDue) "+$quickWaterMl ml Water" else "+$quickWaterMl ml • ${minsLeft}m"
+            )
+
+            // Water cup-size preset chips inside Water tab
+            val presetButtons = listOf(
+                R.id.btn_water_150 to 150,
+                R.id.btn_water_250 to 250,
+                R.id.btn_water_350 to 350,
+                R.id.btn_water_500 to 500
+            )
+            for ((idx, pair) in presetButtons.withIndex()) {
+                val (viewId, mlVal) = pair
+                val selected = quickWaterMl == mlVal
+                rv.setInt(
+                    viewId,
+                    "setBackgroundResource",
+                    if (selected) R.drawable.bg_widget_preset_active else R.drawable.bg_widget_preset_chip
+                )
+                rv.setOnClickPendingIntent(
+                    viewId,
+                    broadcastPi(context, HiwWidgetActions.setWaterStep(context), 160 + idx, extraWaterMl = mlVal)
+                )
+            }
+
+            // Bottom dock & header tap targets
             rv.setOnClickPendingIntent(R.id.summary_tap_area, openAppPi(context))
+            rv.setOnClickPendingIntent(R.id.food_metrics_tap, openAppPi(context))
             rv.setOnClickPendingIntent(R.id.btn_mic, captureActivityPi(context, VoiceCaptureActivity.MODE_VOICE, 101))
             rv.setOnClickPendingIntent(R.id.btn_type_entry, captureActivityPi(context, VoiceCaptureActivity.MODE_TYPE, 102))
-            rv.setOnClickPendingIntent(R.id.btn_quick_water, broadcastPi(context, HiwWidgetActions.quickWater(context), 103))
+            rv.setOnClickPendingIntent(R.id.btn_quick_water_box, broadcastPi(context, HiwWidgetActions.quickWater(context), 103))
             rv.setOnClickPendingIntent(R.id.btn_privacy_toggle, broadcastPi(context, HiwWidgetActions.togglePrivacy(context), 104))
 
             // 2-4. PREPARING / LISTENING / PROCESSING
@@ -231,7 +331,7 @@ class HiwWidgetProvider : AppWidgetProvider() {
                 )
                 rv.setViewVisibility(R.id.btn_saved_undo, if (undoOpId != null) View.VISIBLE else View.GONE)
                 rv.setOnClickPendingIntent(R.id.btn_saved_undo, broadcastPi(context, HiwWidgetActions.undoLast(context), 130, undoOpId))
-                rv.setOnClickPendingIntent(R.id.btn_saved_done, broadcastPi(context, HiwWidgetActions.returnToday(context), 131))
+                rv.setOnClickPendingIntent(R.id.btn_saved_done, openAppPi(context))
             }
 
             // 9. ERROR / UNAVAILABLE
@@ -279,11 +379,18 @@ class HiwWidgetProvider : AppWidgetProvider() {
         }
 
         when (action) {
+            HiwWidgetActions.tabFood(context) -> db.setWidgetTab("food")
+            HiwWidgetActions.tabWater(context) -> db.setWidgetTab("water")
+            HiwWidgetActions.setWaterStep(context) -> {
+                val ml = intent.getIntExtra(HiwWidgetActions.EXTRA_WATER_ML, 250)
+                db.setQuickWaterMl(ml)
+            }
             HiwWidgetActions.quickWater(context) -> {
+                val ml = db.getQuickWaterMl()
                 db.commitWater(
                     opId = "w_${UUID.randomUUID()}",
                     localDate = HiwLocalDb.todayDateKey(),
-                    volumeMl = 250,
+                    volumeMl = ml,
                     source = "widget_quick_water"
                 )
             }
@@ -301,6 +408,14 @@ class HiwWidgetProvider : AppWidgetProvider() {
             }
             HiwWidgetActions.reviewConfirm(context) -> {
                 commitStoredDraftAtomically(db)
+                try {
+                    context.startActivity(
+                        Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        }
+                    )
+                } catch (_: Throwable) {
+                }
             }
             HiwWidgetActions.reviewCancel(context) -> {
                 db.clearWidgetDraft()
@@ -324,7 +439,6 @@ class HiwWidgetProvider : AppWidgetProvider() {
             db.refreshWidgetSnapshotAndNotify(widgetMode = "today")
             return
         }
-        // Never silently save unmatched items with zero calories.
         if (draft.optBoolean("hasUnmatched", false)) {
             db.refreshWidgetSnapshotAndNotify(widgetMode = "review")
             return
@@ -360,7 +474,6 @@ class HiwWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        // Single atomic transaction for ALL foods + water + rewards + draft clear!
         db.commitBundle(
             opId = opId,
             localDate = dateKey,

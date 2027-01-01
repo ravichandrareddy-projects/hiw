@@ -2,6 +2,7 @@
 // Single authoritative local-write API backed by native Kotlin SQLite WAL (HiwLocalDb)
 // + lazy read-only 3.5M global FTS4 index (GlobalFoodIndexDb).
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../config/app_flavor.dart';
 
@@ -385,6 +386,7 @@ class InMemoryLocalLogBackend implements LocalLogBackend {
 }
 
 class LocalLogStore {
+  final changes = ValueNotifier<int>(0);
   static final LocalLogStore _instance = LocalLogStore._internal();
   factory LocalLogStore() => _instance;
   LocalLogStore._internal();
@@ -430,8 +432,8 @@ class LocalLogStore {
     double? healthDelta,
     double? energyDelta,
     int? xpDelta,
-  }) =>
-      _backend.commitBundle(
+  }) async {
+    final result = await _backend.commitBundle(
         opId: opId,
         localDate: localDate,
         mealType: mealType,
@@ -442,6 +444,9 @@ class LocalLogStore {
         energyDelta: energyDelta,
         xpDelta: xpDelta,
       );
+    if (result.applied) changes.value++;
+    return result;
+  }
 
   Future<CommitResult> commitMeal({
     required String opId,
@@ -474,7 +479,11 @@ class LocalLogStore {
         waterMl: volumeMl,
       );
 
-  Future<UndoResult> undoOperation(String opId) => _backend.undoOperation(opId);
+  Future<UndoResult> undoOperation(String opId) async {
+    final result = await _backend.undoOperation(opId);
+    changes.value++;
+    return result;
+  }
 
   Future<Map<String, dynamic>> getTodaySummary({String? date}) =>
       _backend.getTodaySummary(date: date);

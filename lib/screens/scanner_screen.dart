@@ -1,3 +1,4 @@
+import '../widgets/voice_draft_sheet.dart';
 //lib/screens/scanner_screen.dart
 // HIW Food Scanner — Camera + Text modes, shared FoodResult pipeline.
 // Glassmorphism via HiwTheme tokens only (cards/text/borders match theme).
@@ -1052,6 +1053,8 @@ class _ScannerScreenState extends State<ScannerScreen>
                 style: TextStyle(
                     color: Colors.white70, fontSize: 14.sp),
               ),
+              TextButton.icon(onPressed: _openTextMode, icon: const Icon(Icons.search), label: const Text('Search food')),
+              TextButton.icon(onPressed: () => showVoiceDraftSheet(context, source: 'scanner_voice'), icon: const Icon(Icons.mic), label: const Text('Log by voice')),
             ],
           ),
         ),
@@ -1194,7 +1197,10 @@ class _ScannerScreenState extends State<ScannerScreen>
                   ),
                 ),
                 const Spacer(),
-                _camCircleBtn(Icons.flash_auto_rounded, () {}),
+                Tooltip(message: 'Log food by voice',
+                  child: _camCircleBtn(Icons.mic_rounded, () async {
+                    if (!_isAnalyzing) await showVoiceDraftSheet(context, source: 'scanner_voice');
+                  })),
               ],
             ),
           ),

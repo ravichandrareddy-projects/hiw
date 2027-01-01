@@ -1,23 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Minimal H mark -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M28,30h7v17h14v-17h7v42h-7v-18h-14v18h-7z" />
-    <!-- Accent bar -->
-    <path
-        android:fillColor="#2DD4BF"
-        android:pathData="M28,22h28v4h-28z" />
-    <!-- Crisp HIW-T rounded badge -->
-    <path
-        android:fillColor="#F59E0B"
-        android:pathData="M62,60h14a8,8 0 0,1 8,8v12a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-12a8,8 0 0,1 8,-8z" />
-    <!-- Centered bold T inside badge (center x=69) -->
-    <path
-        android:fillColor="#0B1620"
-        android:pathData="M61,66h16v4h-6v12h-4v-12h-6z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:strokeColor="#F6FAFF" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M44,29H64M48,30V46L31,72Q28,79 37,79H71Q80,79 77,72L60,46V30"/>
+<path android:strokeColor="#38F3CD" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M26,62H44L50,54L56,69L62,59L66,62H82"/>
+<path android:fillColor="#FBBF24" android:pathData="M71,34a4,4 0,1 0,0.1 0M79,27a2,2 0,1 0,0.1 0"/>
 </vector>

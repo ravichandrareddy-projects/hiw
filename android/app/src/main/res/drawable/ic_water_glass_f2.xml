@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Frame 2: drop falling swiftly into glass mouth -->
+    <path
+        android:fillColor="#FF5AF0FF"
+        android:pathData="M16,9.2C16,9.2 13.8,12.2 13.8,13.9C13.8,15.1 14.8,16.1 16,16.1C17.2,16.1 18.2,15.1 18.2,13.9C18.2,12.2 16,9.2 16,9.2Z" />
+    <path
+        android:pathData="M16,6.4V8.5"
+        android:strokeColor="#667DF9FF"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#B300C8FF"
+        android:pathData="M9.6,20.2C12.0,20.5 14.4,19.7 16.0,20.2C18.1,20.6 20.3,19.6 22.4,20.1L21.6,26.8C21.5,27.5 20.9,28.0 20.2,28.0H11.8C11.1,28.0 10.5,27.5 10.4,26.8Z" />
+    <path
+        android:pathData="M10.0,20.2C12.1,20.5 14.5,19.8 16.0,20.2C18.1,20.6 20.3,19.7 22.1,20.1"
+        android:strokeColor="#CC99F6FF"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#18E0F7FF"
+        android:strokeColor="#CC80E8FF"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round"
+        android:pathData="M7.6,12.5H24.4L22.5,27.1C22.4,28.2 21.4,29.0 20.3,29.0H11.7C10.6,29.0 9.6,28.2 9.5,27.1Z" />
+    <path
+        android:pathData="M10.8,14.5L11.7,25.5"
+        android:strokeColor="#55FFFFFF"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round" />
+</vector>

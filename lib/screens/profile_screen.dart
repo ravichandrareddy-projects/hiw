@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' as platform;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _targetCalories = 2000;
   String? _testerCode;
   bool _isLoading = true;
+  bool _isTesterMode = false;
   int _splashSeconds = 5; // TEMPORARY intro-timing test value
   Entitlement? _entitlement;
 
@@ -56,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ]);
     final splash = await AppState.getSplashSeconds();
     final entitlement = await EntitlementStore.current();
+    final testerMode = await TesterGate.isTesterMode();
 
     if (mounted) {
       setState(() {
@@ -64,6 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _targetCalories = NutritionStore().dailyTargetCalories;
         _splashSeconds = splash;
         _entitlement = entitlement;
+        _isTesterMode = testerMode;
         _isLoading = false;
       });
     }
@@ -96,11 +100,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SafeArea(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(
+                  : ListView(
                       physics: const BouncingScrollPhysics(),
+                      cacheExtent: 400,
                       padding: EdgeInsets.all(24.0.r),
-                      child: Column(
-                        children: [
+                      children: [
                           // 👤 AVATAR ICON WITH PRO GOLD EFFECT
                           Stack(
                             clipBehavior: Clip.none,
@@ -198,6 +202,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           SizedBox(height: 8.h),
                           Text(
                             'Daily Goal: $_targetCalories kcal',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 16.sp,
                               color:
@@ -207,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           SizedBox(height: 16.h),
 
                           // 🧪 TESTER CODE BADGE
-                          if (_testerCode != null)
+                          if (AppFlavor.isTestFlavor && _testerCode != null)
                             Container(
                               padding: EdgeInsets.symmetric(
                                   horizontal: 16.w, vertical: 8.h),
@@ -243,6 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                           SizedBox(height: 12.h),
 
+                          if (AppFlavor.isTestFlavor) ...[
                           // 🖌️ CUSTOMIZE COLORS (own palette, Plain untouched)
                           _buildTile(
                             context,
@@ -277,6 +283,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             },
                           ),
 
+                          SizedBox(height: 12.h),
+                          ],
+                          _buildTile(context, icon: Icons.widgets_rounded,
+                            color: Colors.teal, title: 'Add home screen widget',
+                            subtitle: 'Calories, protein, water and voice logging',
+                            isDark: isDark, onTap: () async {
+                              bool requested = false;
+                              try {
+                                requested = await const platform.MethodChannel('hiw/home_widget').invokeMethod<bool>('pin') ?? false;
+                              } on platform.PlatformException {
+                                requested = false;
+                              } on platform.MissingPluginException {
+                                requested = false;
+                              }
+                              if (!context.mounted || requested) return;
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Long-press your home screen → Widgets → ' + AppFlavor.displayName + '. Leave room for a 4 × 2 widget.')));
+                            }),
                           // HIWT Developer Center (strictly excluded from production HIW)
                           if (AppFlavor.isTestFlavor) ...[
                             SizedBox(height: 12.h),
@@ -286,7 +309,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: Colors.amber,
                               title: 'HIWT Developer Center',
                               subtitle:
-                                  'Voice Lab, Food DB, Widget Inspector & Benchmarks',
+                                  'Voice, widgets and diagnostics',
                               isDark: isDark,
                               onTap: () => Navigator.push(
                                 context,
@@ -298,31 +321,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ],
 
-                          // ⏱️ INTRO TIMING (tester-only test setting 1-10s)
-                          FutureBuilder<bool>(
-                            future: TesterGate.isTesterMode(),
-                            builder: (ctx, snap) {
-                              if (snap.data != true) {
-                                return const SizedBox.shrink();
-                              }
-                              return Column(
-                                children: [
-                                  SizedBox(height: 12.h),
-                                  _buildTile(
-                                    context,
-                                    icon: Icons.timer_outlined,
-                                    color: Colors.tealAccent,
-                                    title: 'Intro Timing (test)',
-                                    subtitle:
-                                        '$_splashSeconds s — tap to try 1-10 s',
-                                    isDark: isDark,
-                                    onTap: () =>
-                                        _showIntroTiming(context),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
+                          // ⏱️ INTRO TIMING (cached tester flag — zero FutureBuilder rebuilds on scroll)
+                          if (_isTesterMode) ...[
+                            SizedBox(height: 12.h),
+                            _buildTile(
+                              context,
+                              icon: Icons.timer_outlined,
+                              color: Colors.tealAccent,
+                              title: 'Intro Timing (test)',
+                              subtitle:
+                                  '$_splashSeconds s — tap to try 1-10 s',
+                              isDark: isDark,
+                              onTap: () => _showIntroTiming(context),
+                            ),
+                          ],
 
                           SizedBox(height: 12.h),
 
@@ -528,6 +540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           SizedBox(height: 24.h),
                           Text(
                             'HIW v0.0.03',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Theme.of(context)
                                   .textTheme
@@ -539,7 +552,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           SizedBox(height: 100.h), // 📏 SPACE FOR NAV
                         ],
-                      ),
                     ),
             ),
           ),
@@ -557,43 +569,82 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    return Material(
-      type: MaterialType.transparency,
-      borderRadius: BorderRadius.circular(16.r),
-      child: ListTile(
-        leading: Container(
-        padding: EdgeInsets.all(8.r),
+    final radius = BorderRadius.circular(16.r);
+    return RepaintBoundary(
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(10.r),
+          color: isDark
+              ? const Color(0xFF1C2330).withValues(alpha: 0.72)
+              : Colors.white.withValues(alpha: 0.78),
+          borderRadius: radius,
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.05),
+          ),
         ),
-        child: Icon(icon, color: color, size: 22),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              onTap();
+            },
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(8.r),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Icon(icon, color: color, size: 22),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.color
+                                ?.withValues(alpha: 0.65),
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    color:
+                        Theme.of(context).iconTheme.color?.withValues(alpha: 0.3),
+                    size: 14,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      title: Text(title,
-          style: TextStyle(
-              color: Theme.of(context).textTheme.bodyLarge?.color,
-              fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle,
-          style: TextStyle(
-              color: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.color
-                  ?.withValues(alpha: 0.6),
-              fontSize: 12.sp)),
-      trailing: Icon(Icons.arrow_forward_ios,
-          color: Theme.of(context).iconTheme.color?.withValues(alpha: 0.3),
-          size: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-      tileColor: isDark
-          ? Colors.white.withValues(alpha: 0.05)
-          : Colors.black.withValues(alpha: 0.04),
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-    ),
-  );
+    );
   }
 
   // 🆕 Show mood check overlay for testing (Disabled)

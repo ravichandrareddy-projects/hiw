@@ -139,26 +139,21 @@ class _AfternoonSunState extends State<AfternoonSun>
                       painter: _SunRaysPainter(_controller.value),
                       size: const Size(150, 150),
                     ),
-                    // ☀️ SUN CORE
+                    // ☀️ SUN CORE (radial gradient glow — zero BoxShadow blur cost)
                     Container(
-                      width: 60.w,
-                      height: 60.h,
+                      width: 110.w,
+                      height: 110.h,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
                             Colors.orangeAccent.withValues(alpha: 0.9),
                             Colors.yellowAccent.withValues(alpha: 0.4),
+                            Colors.orange.withValues(alpha: 0.12),
                             Colors.orange.withValues(alpha: 0.0),
                           ],
+                          stops: const [0.0, 0.35, 0.65, 1.0],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.orange.withValues(alpha: 0.2),
-                            blurRadius: 30.r,
-                            spreadRadius: 10.r,
-                          ),
-                        ],
                       ),
                     ),
                   ],
@@ -268,11 +263,12 @@ class _StarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final paint = Paint()..style = PaintingStyle.fill;
     for (var s in stars) {
       final opacity =
           (0.2 + 0.8 * (0.5 + 0.5 * sin(animationValue * pi * 4 + s.phase)))
               .clamp(0.0, 1.0);
-      final paint = Paint()..color = Colors.white.withValues(alpha: opacity);
+      paint.color = Colors.white.withValues(alpha: opacity);
       canvas.drawCircle(
           Offset(s.x * size.width, s.y * size.height), s.size, paint);
     }
@@ -324,25 +320,30 @@ class _EveningSunsetState extends State<EveningSunset>
           child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
+              final pulse = 0.94 + (_controller.value * 0.12);
               return SizedBox(
                 width: 250.w,
                 height: 250.h,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // 🌇 SUN GLOW
-                    Container(
-                      width: 200.w,
-                      height: 200.h,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            Colors.deepOrange.withValues(
-                                alpha: 0.4 * (1.0 - progress * 0.5)),
-                            Colors.orangeAccent.withValues(alpha: 0.1),
-                            Colors.transparent,
-                          ],
+                    // 🌇 SUN GLOW (cheap GPU scale, no animated 40-60px BoxShadow blur!)
+                    Transform.scale(
+                      scale: pulse,
+                      child: Container(
+                        width: 230.w,
+                        height: 230.h,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              Colors.deepOrange.withValues(
+                                  alpha: 0.45 * (1.0 - progress * 0.4)),
+                              Colors.orangeAccent.withValues(alpha: 0.16),
+                              Colors.transparent,
+                            ],
+                            stops: const [0.0, 0.5, 1.0],
+                          ),
                         ),
                       ),
                     ),
@@ -350,9 +351,9 @@ class _EveningSunsetState extends State<EveningSunset>
                     Container(
                       width: 80.w,
                       height: 80.h,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
@@ -360,13 +361,6 @@ class _EveningSunsetState extends State<EveningSunset>
                             Colors.deepOrange,
                           ],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.deepOrange.withValues(alpha: 0.5),
-                            blurRadius: 40.r + (_controller.value * 20),
-                            spreadRadius: 5.r,
-                          ),
-                        ],
                       ),
                     ),
                   ],

@@ -75,7 +75,50 @@ flutter:
     - assets/food_nutrition_db.json
     - assets/avatars/male.glb
     - assets/avatars/female.glb
-    - assets/food_data/
+    - assets/food_index_json/
+    - assets/food_data/argentina.tsv.gz
+    - assets/food_data/australia.tsv.gz
+    - assets/food_data/austria.tsv.gz
+    - assets/food_data/belgium.tsv.gz
+    - assets/food_data/brazil.tsv.gz
+    - assets/food_data/bulgaria.tsv.gz
+    - assets/food_data/canada.tsv.gz
+    - assets/food_data/categories_meta.json
+    - assets/food_data/colombia.tsv.gz
+    - assets/food_data/czech_republic.tsv.gz
+    - assets/food_data/denmark.tsv.gz
+    - assets/food_data/estonia.tsv.gz
+    - assets/food_data/finland.tsv.gz
+    - assets/food_data/france.tsv.gz
+    - assets/food_data/germany.tsv.gz
+    - assets/food_data/greece.tsv.gz
+    - assets/food_data/hiw_food_index_35m_meta.json
+    - assets/food_data/hungary.tsv.gz
+    - assets/food_data/india.tsv.gz
+    - assets/food_data/ireland.tsv.gz
+    - assets/food_data/israel.tsv.gz
+    - assets/food_data/italy.tsv.gz
+    - assets/food_data/japan.tsv.gz
+    - assets/food_data/lithuania.tsv.gz
+    - assets/food_data/luxembourg.tsv.gz
+    - assets/food_data/mexico.tsv.gz
+    - assets/food_data/netherlands.tsv.gz
+    - assets/food_data/new_zealand.tsv.gz
+    - assets/food_data/norway.tsv.gz
+    - assets/food_data/poland.tsv.gz
+    - assets/food_data/portugal.tsv.gz
+    - assets/food_data/romania.tsv.gz
+    - assets/food_data/russia.tsv.gz
+    - assets/food_data/saudi_arabia.tsv.gz
+    - assets/food_data/singapore.tsv.gz
+    - assets/food_data/south_africa.tsv.gz
+    - assets/food_data/spain.tsv.gz
+    - assets/food_data/sweden.tsv.gz
+    - assets/food_data/switzerland.tsv.gz
+    - assets/food_data/thailand.tsv.gz
+    - assets/food_data/turkey.tsv.gz
+    - assets/food_data/uk.tsv.gz
+    - assets/food_data/usa.tsv.gz
     - assets/christmas/trees.png
     - assets/sankranti/sankranti_bg.jpg
     - assets/new_year/new_year_bg.jpg

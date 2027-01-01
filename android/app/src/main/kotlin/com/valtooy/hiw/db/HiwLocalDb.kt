@@ -56,6 +56,8 @@ class HiwLocalDb private constructor(private val appContext: Context) :
 
         @Volatile
         private var instance: HiwLocalDb? = null
+        @Volatile
+        private var quickFoodsSeededThisProcess = false
 
         fun get(context: Context): HiwLocalDb {
             return instance ?: synchronized(this) {
@@ -92,6 +94,18 @@ class HiwLocalDb private constructor(private val appContext: Context) :
         // Strictly additive — never drop user records.
         if (oldVersion < 2) {
             createV2Tables(db)
+        }
+        seedQuickFoods(db)
+    }
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (!db.isReadOnly && !quickFoodsSeededThisProcess) {
+            try {
+                seedQuickFoods(db)
+                quickFoodsSeededThisProcess = true
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -861,6 +875,24 @@ class HiwLocalDb private constructor(private val appContext: Context) :
 
     fun isPrivacyHidden(): Boolean = getKvRaw(readableDatabase, "privacy_hidden") == "1"
 
+    fun getWidgetTab(): String =
+        if (getKvRaw(readableDatabase, "widget_tab") == "water") "water" else "food"
+
+    fun setWidgetTab(tab: String) {
+        val normalized = if (tab == "water") "water" else "food"
+        setKvRaw(writableDatabase, "widget_tab", normalized)
+        refreshWidgetSnapshotAndNotify(widgetMode = "today")
+    }
+
+    fun getQuickWaterMl(): Int =
+        (getKvRaw(readableDatabase, "quick_water_ml")?.toIntOrNull() ?: 250).coerceIn(50, 1000)
+
+    fun setQuickWaterMl(ml: Int) {
+        val clamped = ml.coerceIn(50, 1000)
+        setKvRaw(writableDatabase, "quick_water_ml", clamped.toString())
+        refreshWidgetSnapshotAndNotify(widgetMode = "today")
+    }
+
     fun setWidgetStyle(themeMode: String, animationsEnabled: Boolean) {
         val db = writableDatabase
         setKvRaw(db, "widget_theme_mode", themeMode)
@@ -1130,6 +1162,12 @@ class HiwLocalDb private constructor(private val appContext: Context) :
             put("privacyHidden", summary["privacyHidden"])
             put("themeMode", getKvRaw(db, "widget_theme_mode") ?: "dark")
             put("animEnabled", getKvRaw(db, "widget_anim_enabled") != "0")
+            put("widgetTab", if (getKvRaw(db, "widget_tab") == "water") "water" else "food")
+            put("quickWaterMl", (getKvRaw(db, "quick_water_ml")?.toIntOrNull() ?: 250).coerceIn(50, 1000))
+            val lastWaterRewardMs = getKvRaw(db, "last_water_reward_ms")?.toLongOrNull() ?: 0L
+            val nextWaterDueMs = if (lastWaterRewardMs > 0L) lastWaterRewardMs + WATER_REWARD_COOLDOWN_MS else 0L
+            put("lastWaterRewardMs", lastWaterRewardMs)
+            put("nextWaterDueMs", nextWaterDueMs)
             put("mode", effectiveMode)
             put("savedMessage", savedMessage ?: JSONObject.NULL)
             put("savedUntilMs", savedUntilMs)
@@ -1223,6 +1261,18 @@ class HiwLocalDb private constructor(private val appContext: Context) :
             Seed("peanut_butter", "Peanut Butter", "peanut butter", 16, 588, 25.0, 20.0, 50.0, 6.0, 0),
             Seed("almonds", "Almonds", "almonds", 28, 579, 21.2, 21.6, 49.9, 12.5, 0),
             Seed("whey_protein", "Whey Protein Scoop", "protein shake", 30, 385, 76.0, 8.0, 5.0, 1.0, 0),
+            Seed("whey_isolate", "Whey Protein Isolate", "whey", 30, 380, 80.0, 4.0, 2.0, 0.5, 0),
+            Seed("soya_chunks", "Soya Chunks (Dry)", "soya chunks", 50, 345, 52.0, 33.0, 0.5, 13.0, 0),
+            Seed("soy_chunks", "Soya Chunks (Dry)", "soy chunks", 50, 345, 52.0, 33.0, 0.5, 13.0, 0),
+            Seed("meal_maker", "Soya Chunks (Meal Maker)", "meal maker", 50, 345, 52.0, 33.0, 0.5, 13.0, 0),
+            Seed("soya", "Soya Chunks (Dry)", "soya", 50, 345, 52.0, 33.0, 0.5, 13.0, 0),
+            Seed("chicken_breast", "Chicken Breast (Cooked)", "chicken breast", 100, 165, 31.0, 0.0, 3.6, 0.0, 0),
+            Seed("egg_white", "Egg White (Boiled)", "egg white", 33, 52, 10.9, 0.7, 0.2, 0.0, 0),
+            Seed("moong_dal", "Moong Dal (Cooked)", "moong dal", 180, 105, 7.0, 19.0, 0.4, 4.5, 1),
+            Seed("rajma", "Rajma / Kidney Beans", "rajma", 180, 127, 8.7, 22.8, 0.5, 6.4, 1),
+            Seed("chana", "Chickpeas / Chana (Cooked)", "chana", 180, 164, 8.9, 27.4, 2.6, 7.6, 1),
+            Seed("sprouts", "Moong Sprouts", "sprouts", 100, 30, 3.0, 5.9, 0.2, 1.8, 0),
+            Seed("peanuts", "Roasted Peanuts", "peanuts", 30, 567, 25.8, 16.1, 49.2, 8.5, 0),
             Seed("fish", "Grilled Fish", "fish", 120, 145, 23.0, 0.0, 5.5, 0.0, 0),
             Seed("potato", "Boiled Potato", "potato", 150, 87, 1.9, 20.1, 0.1, 1.8, 0),
             Seed("sweet_potato", "Sweet Potato", "sweet potato", 130, 86, 1.6, 20.1, 0.1, 3.0, 0),

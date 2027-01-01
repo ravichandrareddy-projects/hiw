@@ -10,6 +10,7 @@ import '../core/food_item.dart';
 import '../core/food_result.dart';
 import '../core/nutrition_store.dart';
 import '../core/local_log_store.dart';
+import '../core/local_sync_bridge.dart';
 import '../core/history_store.dart';
 import '../core/health_engine.dart';
 import '../core/progression_engine.dart';
@@ -1128,6 +1129,7 @@ class _FoodResultScreenState extends State<FoodResultScreen> {
               .toList(),
         );
         if (committed.applied) {
+          await LocalSyncBridge.markOpSynced(opId);
           try {
             AvatarStore().addStats(
               h: committed.healthDelta,

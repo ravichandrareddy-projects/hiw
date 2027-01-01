@@ -218,7 +218,10 @@ object VoiceCapabilityChecker {
 
                             val exactMatch = installed.firstOrNull {
                                 it.equals(preferredLocale, ignoreCase = true)
-                            } ?: installed.firstOrNull()
+                            } ?: installed.firstOrNull() ?: preferredLocale.takeIf {
+                                // Some OEM services return no language metadata. Try the local service.
+                                installed.isEmpty() && pending.isEmpty() && supported.isEmpty()
+                            }
 
                             val downloadable = (supported + pending)
                                 .distinct()
@@ -234,7 +237,7 @@ object VoiceCapabilityChecker {
                                         installedEnglishLocales = installed,
                                         downloadableEnglishLocales = downloadable,
                                         activeLocale = exactMatch,
-                                        offlineVerified = true,
+                                        offlineVerified = installed.isNotEmpty(),
                                         unavailableReason = null,
                                         userMessage = "Offline English ready ($exactMatch)."
                                     )

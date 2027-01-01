@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' as native;
+import 'package:permission_handler/permission_handler.dart';
 // lib/widgets/voice_draft_sheet.dart
 // Reusable, low-end friendly offline English voice & typed draft sheet.
 // Shares the exact same VoiceBridge, MealDraftParser, and LocalLogStore single writer.
@@ -7,6 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../config/app_flavor.dart';
 import '../core/food_item.dart';
 import '../core/local_log_store.dart';
+import '../core/local_sync_bridge.dart';
 import '../core/nutrition_store.dart';
 import '../core/history_store.dart';
 import '../core/health_engine.dart';
@@ -66,6 +69,19 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
   String _locale = AppFlavor.defaultVoiceLocale;
   String _partial = '';
   String? _statusMsg;
+  static const _audio = native.MethodChannel('hiw/home_widget');
+  Future<void> _silence() async {
+    try { await _audio.invokeMethod<bool>('silence'); } catch (_) {}
+  }
+  Future<void> _readSummary(String text) async {
+    try {
+      if (await _audio.invokeMethod<bool>('read', text) == true) return;
+    } catch (_) {}
+    if (mounted) setState(() => _statusMsg = 'Install an offline English voice in Android text-to-speech settings.');
+  }
+  bool _starting = false;
+  bool _settingsNeeded = false;
+  final _levels = List<double>.filled(9, 0);
   double _rms = 0.0;
   int _elapsedSec = 0;
   Timer? _timer;
@@ -78,17 +94,16 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
       _draftCtrl.ingestTranscript(widget.initialText!.trim());
       _checking = false;
     } else {
-      _checkAndOptionallyStart();
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _startMic(); });
     }
   }
 
   @override
   void dispose() {
+    _silence();
     _timer?.cancel();
     _sub?.cancel();
-    if (_listening) {
-      _bridge.cancelListening();
-    }
+    _bridge.cancelListening();
     _typeCtrl.dispose();
     _draftCtrl.dispose();
     super.dispose();
@@ -126,7 +141,13 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
         break;
       case 'rms':
         final lvl = (e['level'] as num?)?.toDouble() ?? 0.0;
-        setState(() => _rms = lvl.clamp(0.0, 1.0));
+        if (_listening) {
+          setState(() {
+            _rms = lvl.clamp(0.0, 1.0);
+            _levels.setRange(0, 8, _levels, 1);
+            _levels.last = _rms;
+          });
+        }
         break;
       case 'partial':
         setState(() => _partial = (e['text'] as String?) ?? '');
@@ -164,18 +185,51 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
   }
 
   Future<void> _startMic() async {
-    final cap = await _bridge.checkCapability(locale: _locale);
-    if (!mounted) return;
-    setState(() => _capability = cap);
-    if (!cap.canListenOffline) {
-      setState(() {
+    if (_starting || _listening || _committing) return;
+    setState(() {
+      _starting = true;
+      _checking = true;
+      _settingsNeeded = false;
+      _levels.fillRange(0, _levels.length, 0);
+      _statusMsg = 'Preparing microphone…';
+    });
+    try {
+      await _silence();
+      if (!mounted) return;
+      final permission = await Permission.microphone.request();
+      if (!mounted) return;
+      if (!permission.isGranted) {
+        _settingsNeeded = permission.isPermanentlyDenied;
+        _statusMsg = 'Allow microphone access to record, or type your meal.';
+        _showTypeBox = true;
+        return;
+      }
+      final cap = await _bridge.checkCapability(locale: _locale)
+          .timeout(const Duration(seconds: 5));
+      if (!mounted) return;
+      _capability = cap;
+      if (!cap.canListenOffline) {
         _statusMsg = cap.userMessage;
         _showTypeBox = true;
-      });
-      return;
+        return;
+      }
+      _showTypeBox = false;
+      _statusMsg = 'Starting offline recognition…';
+      if (!await _bridge.startListening(locale: cap.activeLocale)) {
+        _statusMsg = 'Could not start recording. Retry or type your meal.';
+        _showTypeBox = true;
+      }
+    } catch (_) {
+      _statusMsg = 'Microphone unavailable. Check permissions or type your meal.';
+      _showTypeBox = true;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _checking = false;
+        });
+      }
     }
-    setState(() => _showTypeBox = false);
-    await _bridge.startListening(locale: _locale);
   }
 
   void _parseTyped() {
@@ -219,6 +273,7 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
       if (d.totalWaterMl > 0) savedNotes.add('${d.totalWaterMl} ml water');
 
       if (res.applied) {
+        await LocalSyncBridge.markOpSynced(opId);
         // Apply avatar stats & XP EXACTLY once per committed operation.
         try {
           AvatarStore().addStats(
@@ -324,7 +379,7 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
-                        'Quick Voice Log (${AppFlavor.displayName})',
+                        'Log by voice',
                         style: TextStyle(
                           color: t.inkColor,
                           fontSize: 16.sp,
@@ -390,18 +445,26 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
                         fontSize: 13.sp,
                       ),
                     ),
-                  if (_listening && !reducedMotion) ...[
-                    SizedBox(height: 10.h),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8.r),
-                      child: LinearProgressIndicator(
-                        value: _rms.clamp(0.05, 1.0),
-                        minHeight: 8.h,
-                        color: t.accentColor,
-                        backgroundColor: t.cardStroke,
+                  if (_settingsNeeded)
+                    TextButton(onPressed: openAppSettings, child: const Text('Open microphone settings')),
+                  if (_listening)
+                    Center(child: Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      width: 80, height: 80,
+                      decoration: BoxDecoration(shape: BoxShape.circle,
+                          color: t.accentColor.withValues(alpha: 0.14)),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(9, (i) => AnimatedContainer(
+                          duration: Duration(milliseconds: reducedMotion ? 0 : 85),
+                          curve: Curves.easeOut,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.25),
+                          width: 4,
+                          height: 5 + (reducedMotion ? 0.35 : _levels[i]) * (44 - (i - 4).abs() * 6),
+                          decoration: BoxDecoration(color: t.accentColor,
+                              borderRadius: BorderRadius.circular(3)),
+                        )),
                       ),
-                    ),
-                  ],
+                    )),
                 ],
 
                 // Offline pack download action if missing
@@ -456,6 +519,14 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
 
                 // Parsed editable draft preview
                 if (draft != null && !draft.isEmpty) ...[
+                  if (!_listening && !_starting)
+                    TextButton.icon(
+                      onPressed: () => _readSummary(
+                        draft.hasUnmatched ? 'Please check unmatched foods.' :
+                        '${draft.totalCalories} calories, ${draft.totalProtein} grams of protein, ${draft.totalWaterMl} millilitres of water.'),
+                      icon: const Icon(Icons.volume_up_rounded),
+                      label: const Text('Read totals aloud'),
+                    ),
                   SizedBox(height: 14.h),
                   Container(
                     padding: EdgeInsets.all(12.r),
@@ -532,7 +603,7 @@ class _VoiceDraftSheetState extends State<VoiceDraftSheet> {
                       SizedBox(width: 8.w),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _startMic,
+                          onPressed: _starting || _checking ? null : _startMic,
                           icon: const Icon(Icons.mic_rounded),
                           label: Text(
                             draft == null || draft.isEmpty
